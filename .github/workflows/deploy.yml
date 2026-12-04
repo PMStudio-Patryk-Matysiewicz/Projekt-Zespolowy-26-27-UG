@@ -1,0 +1,72 @@
+name: Deploy
+
+# Po każdym zielonym CI na main (czyli po scaleniu PR-a) wdraża aplikację na VPS
+# i sprawdza, że /api/health zwraca skrót wdrożonego commita.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# Jeden deploy naraz; kolejny czeka, a trwającego nie przerywamy w połowie budowania.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Tylko gdy CI na main przeszło i było uruchomione przez push (scalenie), nie przez PR.
+    if: >-
+      github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      # Adres publiczny do sprawdzenia /api/health (można nadpisać zmienną repo APP_URL).
+      APP_URL: ${{ vars.APP_URL || 'https://zerorisk.swedencentral.cloudapp.azure.com' }}
+    steps:
+      - name: Konfiguracja SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Wdrożenie na VPS
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 \
+            "$VPS_USER@$VPS_HOST" 'bash -se' <<'REMOTE' | tee deploy.log
+          set -euo pipefail
+          cd /srv/projekt/zerorisk
+          git pull --ff-only
+          export GIT_SHA="$(git rev-parse --short=7 HEAD)"
+          docker compose up -d --build
+          docker image prune -f
+          echo "deployed_sha=$GIT_SHA"
+          REMOTE
+
+      - name: Sprawdzenie /api/health
+        run: |
+          sha="$(grep -o '^deployed_sha=[0-9a-f]\{7\}$' deploy.log | tail -1 | cut -d= -f2)"
+          [ -n "$sha" ] || { echo "::error::Brak skrótu wdrożonego commita w logu."; exit 1; }
+          echo "Oczekiwana wersja: $sha"
+          for attempt in $(seq 1 12); do
+            body="$(curl -fsS --max-time 10 "$APP_URL/api/health" 2>/dev/null || echo '{}')"
+            echo "Próba $attempt: $body"
+            status="$(jq -r '.status // empty' <<< "$body" 2>/dev/null || true)"
+            version="$(jq -r '.version // empty' <<< "$body" 2>/dev/null || true)"
+            if [ "$status" = "ok" ] && [ "$version" = "$sha" ]; then
+              echo "Wdrożono $sha."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::/api/health nie pokazuje wersji $sha po 2 minutach."
+          exit 1
