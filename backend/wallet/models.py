@@ -27,6 +27,7 @@ class Transaction(models.Model):
         BET = 'bet', 'Bet'
         WIN = 'win', 'Win'
         REFUND = 'refund', 'Refund'
+        DAILY_BONUS = 'bonus', 'Daily bonus'
 
     wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name='transactions')
     type = models.CharField(max_length=20, choices=Type.choices)
