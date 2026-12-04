@@ -39,3 +39,17 @@ def post_transaction(wallet, type, amount, description=''):
     return Transaction.objects.create(
         wallet=locked, type=type, amount=amount, balance_after=new_balance, description=description,
     )
+
+
+def credit(wallet, type, amount, description=''):
+    """Add chips (amount > 0) through post_transaction: same row lock, same ledger entry."""
+    if amount <= 0:
+        raise ValueError('Credit amount must be positive.')
+    return post_transaction(wallet, type, amount, description)
+
+
+def debit(wallet, type, amount, description=''):
+    """Take chips (amount > 0, stored as a negative ledger entry); InsufficientFunds if the balance is too low."""
+    if amount <= 0:
+        raise ValueError('Debit amount must be positive.')
+    return post_transaction(wallet, type, -amount, description)
