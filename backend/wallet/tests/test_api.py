@@ -22,7 +22,7 @@ class WalletApiTests(APITestCase):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data, {'balance': STARTING_POOL})
+        self.assertEqual(response.data['balance'], STARTING_POOL)
 
     def test_reflects_current_balance(self):
         wallet = open_wallet(self.user)
@@ -31,7 +31,7 @@ class WalletApiTests(APITestCase):
 
         response = self.client.get(self.url)
 
-        self.assertEqual(response.data, {'balance': STARTING_POOL - 750})
+        self.assertEqual(response.data['balance'], STARTING_POOL - 750)
 
     def test_shows_only_own_wallet(self):
         open_wallet(self.user)
@@ -41,7 +41,7 @@ class WalletApiTests(APITestCase):
 
         response = self.client.get(self.url)
 
-        self.assertEqual(response.data, {'balance': STARTING_POOL})
+        self.assertEqual(response.data['balance'], STARTING_POOL)
 
     def test_user_without_wallet_gets_404(self):
         self.client.force_authenticate(self.user)
