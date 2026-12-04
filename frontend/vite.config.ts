@@ -2,6 +2,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// Short commit hash shown in the footer and in <meta name="version"> (index.html).
+// The deploy passes the real one; without it (local dev, CI) "dev", so the tag is never left as "%VITE_GIT_SHA%".
+// An empty value counts as unset as well, because compose can pass GIT_SHA="" through the build arg.
+process.env.VITE_GIT_SHA ||= 'dev'
+
 // Django during `npm run dev`. Locally the backend from docker compose on port 8000;
 // inside the compose frontend container it will be http://backend:8000.
 const backendUrl = process.env.BACKEND_URL ?? 'http://localhost:8000'
