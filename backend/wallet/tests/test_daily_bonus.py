@@ -143,6 +143,7 @@ class NextBonusAtTests(TestCase):
         with at(2026, 11, 20, 8, 0):
             self.assertEqual(wallet_summary(self.wallet), {
                 'balance': STARTING_POOL,
+                'result_7d': 0,
                 'bonus_available': True,
                 'next_bonus_at': None,
             })
@@ -150,6 +151,7 @@ class NextBonusAtTests(TestCase):
             self.wallet.refresh_from_db()
             self.assertEqual(wallet_summary(self.wallet), {
                 'balance': STARTING_POOL + 500,
+                'result_7d': 500,
                 'bonus_available': False,
                 'next_bonus_at': datetime(2026, 11, 20, 23, 0, tzinfo=UTC),
             })

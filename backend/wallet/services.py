@@ -2,6 +2,7 @@ from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from .models import Transaction, Wallet
@@ -112,11 +113,24 @@ def bonus_status(wallet):
     }
 
 
+def result_last_7_days(wallet):
+    """Net chips gained (or lost) in the last 7 days; the starting pool is not a result."""
+    since = timezone.now() - timedelta(days=7)
+    total = (
+        wallet.transactions
+        .filter(created_at__gte=since)
+        .exclude(type=Transaction.Type.STARTING_POOL)
+        .aggregate(total=Sum('amount'))['total']
+    )
+    return total or 0
+
+
 def wallet_summary(wallet):
-    """Data for GET /api/wallet: balance and the state of the daily bonus."""
+    """Data for GET /api/wallet: balance, the 7-day result and the state of the daily bonus."""
     next_at = next_bonus_at(wallet)
     return {
         'balance': wallet.balance,
+        'result_7d': result_last_7_days(wallet),
         'bonus_available': next_at is None,
         'next_bonus_at': next_at,
     }
