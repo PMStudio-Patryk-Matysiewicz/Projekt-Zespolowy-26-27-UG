@@ -28,7 +28,7 @@ class WalletBonusStateTests(APITestCase):
         response = self.client.get(self.url)
 
         self.assertEqual(response.data, {
-            'balance': STARTING_POOL, 'bonus_available': True, 'next_bonus_at': None,
+            'balance': STARTING_POOL, 'result_7d': 0, 'bonus_available': True, 'next_bonus_at': None,
         })
 
     def test_after_a_claim_the_wallet_shows_when_the_bonus_returns(self):
@@ -66,6 +66,7 @@ class ClaimBonusApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.json(), {
             'balance': STARTING_POOL + 500,
+            'result_7d': 500,
             'bonus_available': False,
             'next_bonus_at': '2026-11-20T23:00:00Z',
         })
