@@ -31,6 +31,7 @@ Diagramy są w Mermaid – GitHub renderuje je bezpośrednio w podglądzie pliku
   - HARD – stawka jak MEDIUM, a decyzje z **tabeli wyuczonej przez Q-learning** (uwzględnia true count, więc sama „odkrywa” odstępstwa od strategii).
 - Boty są **tymczasowe** – powstają przy otwarciu stołu, ich żetony żyją tylko w stanie gry (JSONB). Bot bez żetonów odchodzi od stołu.
 - Gracz widzi liczenie **tylko po zachowaniu botów** (rosnące stawki). Licznik (`CardCounter`) jest osobną klasą, żeby później dodać **tryb treningu liczenia kart** bez zmian w silniku.
+- API stołu (`GET/POST /api/blackjack/table`, `POST /api/blackjack/table/bet`, `POST /api/blackjack/table/{hit|stand|double|split}` i `POST /api/blackjack/table/leave`) jest uwierzytelnione. Aktualnie stół zawiera jednego gracza; stan silnika jest zapisywany w `BlackjackTable`, a stawki i wypłaty są księgowane przez serwis portfela w ledgerze.
 
 ## Ustalenia – AI botów
 
