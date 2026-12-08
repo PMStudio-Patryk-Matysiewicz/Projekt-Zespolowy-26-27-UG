@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'core',
     'accounts',
     'wallet',
+    'games',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

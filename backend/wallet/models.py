@@ -34,6 +34,9 @@ class Transaction(models.Model):
     amount = models.BigIntegerField()
     balance_after = models.BigIntegerField()
     description = models.CharField(max_length=255, blank=True)
+    game_round = models.ForeignKey(
+        'games.GameRound', on_delete=models.SET_NULL, null=True, blank=True, related_name='transactions',
+    )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
