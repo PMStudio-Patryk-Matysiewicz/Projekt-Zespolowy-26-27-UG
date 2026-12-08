@@ -1,0 +1,373 @@
+openapi: 3.0.3
+info:
+  title: ZeroRisk API – blackjack
+  version: 1.0.0
+  description: |
+    Contract for the blackjack table endpoints (SCRUM-71, SCRUM-72), agreed before the
+    implementation so the engine, the service and the screens can be built in parallel.
+    Once the views exist, the generated schema (`/api/schema/`) must match this file.
+
+    A player has at most one open table. Its state lives in `GameSession.state` (JSONB),
+    so `GET /api/blackjack/table` restores the table after a page refresh. Until bots
+    arrive (SCRUM-96) the player sits alone and `seats` holds only the player's seat.
+
+    Every endpoint needs a logged-in session (`sessionid` cookie); every POST also needs
+    the `X-CSRFToken` header. Amounts are whole chips.
+servers:
+  - url: /
+security:
+  - cookieAuth: []
+tags:
+  - name: blackjack
+paths:
+  /api/blackjack/table:
+    get:
+      operationId: blackjack_table_retrieve
+      summary: Get the player's open table
+      tags: [blackjack]
+      responses:
+        '200':
+          description: The open table as the player sees it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlackjackTable'
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoTable'
+    post:
+      operationId: blackjack_table_open
+      summary: Open a table at a seat from 1 to 5
+      tags: [blackjack]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenTableRequest'
+      responses:
+        '201':
+          description: The new table in the `betting` phase, round 0.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlackjackTable'
+        '400':
+          description: Seat missing or outside 1–5.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                seat: ['Ensure this value is less than or equal to 5.']
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '409':
+          description: The player already has an open table.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+              example:
+                detail: A blackjack table is already open.
+  /api/blackjack/table/bet:
+    post:
+      operationId: blackjack_table_bet
+      summary: Place a bet and deal a round
+      description: |
+        Takes the stake from the wallet (a `bet` transaction) and deals two cards to the
+        player and the dealer. If someone has blackjack the round is settled at once and
+        the response is already in the `settled` phase with the payout credited.
+      tags: [blackjack]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BetRequest'
+      responses:
+        '200':
+          description: The table after the deal (`player_turns` or `settled`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlackjackTable'
+        '400':
+          description: Amount outside `min_bet`–`max_bet` or above the balance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                amount: ['Za mało żetonów.']
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoTable'
+        '409':
+          $ref: '#/components/responses/RoundInProgress'
+  /api/blackjack/table/{action}:
+    post:
+      operationId: blackjack_table_action
+      summary: Play hit, stand, double or split on the hand that has the turn
+      description: |
+        Only the actions listed in `actions` are legal. Double and split take another
+        stake equal to the hand's bet from the wallet. When the last hand finishes the
+        dealer plays and the round is settled: payouts are credited as `win` (more than
+        the stake back) or `refund` (push) transactions.
+      tags: [blackjack]
+      parameters:
+        - name: action
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Action'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+      responses:
+        '200':
+          description: The table after the move.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlackjackTable'
+        '400':
+          description: The hand does not have the turn, the action is not legal now, or the balance is too low for double or split.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                hand: ['Za mało żetonów na ten ruch.']
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoTable'
+  /api/blackjack/table/leave:
+    post:
+      operationId: blackjack_table_leave
+      summary: Leave the table between rounds
+      description: Closes the session (`finished`); the rounds and moves stay in the history.
+      tags: [blackjack]
+      responses:
+        '204':
+          description: The table is closed.
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoTable'
+        '409':
+          $ref: '#/components/responses/RoundInProgress'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+  responses:
+    NotAuthenticated:
+      description: Not logged in, or the CSRF token is missing on a POST.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Detail'
+    NoTable:
+      description: The player has no open table.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Detail'
+          example:
+            detail: No open blackjack table.
+    RoundInProgress:
+      description: A round is being played; finish it first.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Detail'
+          example:
+            detail: Finish the current round first.
+  schemas:
+    OpenTableRequest:
+      type: object
+      required: [seat]
+      properties:
+        seat:
+          type: integer
+          minimum: 1
+          maximum: 5
+    BetRequest:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: integer
+          minimum: 10
+          maximum: 1000
+    ActionRequest:
+      type: object
+      required: [hand]
+      properties:
+        hand:
+          type: integer
+          minimum: 0
+          description: Index of the hand in `hands[seat]`; 0, or 0–1 after a split.
+    Phase:
+      type: string
+      enum: [betting, player_turns, settled]
+    Action:
+      type: string
+      enum: [hit, stand, double, split]
+    HandResult:
+      type: string
+      enum: [win, loss, push, blackjack]
+    CardCode:
+      type: string
+      pattern: '^(A|[2-9]|10|J|Q|K)[CDHS]$'
+      description: Rank and suit, e.g. `10H`, `AS`, `QD`.
+      example: AS
+    Hand:
+      type: object
+      required: [cards, total, soft, bet, doubled, result, payout]
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardCode'
+        total:
+          type: integer
+        soft:
+          type: boolean
+          description: An ace counts as 11.
+        bet:
+          type: integer
+          description: Chips on this hand, twice the bet after a double.
+        doubled:
+          type: boolean
+        result:
+          allOf:
+            - $ref: '#/components/schemas/HandResult'
+          nullable: true
+          description: Set once the round is settled.
+        payout:
+          type: integer
+          nullable: true
+          description: Chips returned for this hand, stake included (0 = lost); set once settled.
+    Dealer:
+      type: object
+      required: [cards, total]
+      properties:
+        cards:
+          type: array
+          description: The hole card is `null` until the round is settled; empty before the first deal.
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CardCode'
+            nullable: true
+        total:
+          type: integer
+          description: Total of the visible cards.
+    Turn:
+      type: object
+      required: [seat, hand]
+      properties:
+        seat:
+          type: string
+          example: '3'
+        hand:
+          type: integer
+    Shoe:
+      type: object
+      required: [remaining, reshuffled]
+      properties:
+        remaining:
+          type: integer
+          description: Cards left in the 6-deck shoe (312 when fresh).
+        reshuffled:
+          type: boolean
+          description: The shoe passed the cut card (~75%) and was reshuffled before this round.
+    BlackjackTable:
+      type: object
+      required: [id, seat, min_bet, max_bet, balance, phase, round_no, seats, turn, actions, dealer, hands, shoe]
+      properties:
+        id:
+          type: integer
+          description: GameSession id.
+        seat:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: The player's seat; `String(seat)` is the key in `seats`, `hands` and `turn`.
+        min_bet:
+          type: integer
+          example: 10
+        max_bet:
+          type: integer
+          example: 1000
+        balance:
+          type: integer
+          description: Wallet balance after the last action, so the page needs no extra request.
+        phase:
+          $ref: '#/components/schemas/Phase'
+        round_no:
+          type: integer
+          description: 0 before the first bet.
+        seats:
+          type: array
+          description: Seats taking part, in playing order.
+          items:
+            type: string
+        turn:
+          allOf:
+            - $ref: '#/components/schemas/Turn'
+          nullable: true
+        actions:
+          type: array
+          description: What the player may do now; empty when it is not the player's turn.
+          items:
+            $ref: '#/components/schemas/Action'
+        dealer:
+          $ref: '#/components/schemas/Dealer'
+        hands:
+          type: object
+          description: Hands per seat; empty before the first bet.
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Hand'
+        shoe:
+          $ref: '#/components/schemas/Shoe'
+      example:
+        id: 7
+        seat: 3
+        min_bet: 10
+        max_bet: 1000
+        balance: 4900
+        phase: player_turns
+        round_no: 1
+        seats: ['3']
+        turn: {seat: '3', hand: 0}
+        actions: [hit, stand, double]
+        dealer: {cards: ['KS', null], total: 10}
+        hands:
+          '3':
+            - {cards: ['9H', '7C'], total: 16, soft: false, bet: 100, doubled: false, result: null, payout: null}
+        shoe: {remaining: 308, reshuffled: false}
+    Detail:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+    ValidationError:
+      type: object
+      description: Field name → list of messages, as DRF returns them.
+      additionalProperties:
+        type: array
+        items:
+          type: string

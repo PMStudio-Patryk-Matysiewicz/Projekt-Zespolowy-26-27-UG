@@ -768,6 +768,8 @@ Uwagi do implementacji:
 
 Serwisy łączą `game_engine` z bazą i portfelem. Widoki DRF tylko walidują żądanie i wołają serwis.
 
+Kontrakt endpointów blackjacka (ścieżki, ciała żądań, kody błędów, kształt stołu) jest w [docs/api/blackjack.yaml](api/blackjack.yaml). Widoki i ekrany budujemy według niego; zmiana kontraktu idzie przez PR.
+
 ```mermaid
 classDiagram
     direction TB
