@@ -51,7 +51,7 @@ flowchart TB
     subgraph vps["VPS – Docker Compose"]
         nginx["nginx<br/>statyki Reacta + reverse proxy"]
         subgraph django["Django + DRF (gunicorn)"]
-            apps["Django apps<br/>accounts · wallet · blackjack<br/>makao · racing · leaderboard"]
+            apps["Django apps<br/>accounts · wallet · games · blackjack<br/>makao · racing · leaderboard"]
             engine["game_engine<br/>czysty Python, bez Django"]
             apps --> engine
         end
@@ -309,6 +309,7 @@ Najważniejsze reguły integralności:
 - `RACE_ENTRY` ma `UNIQUE (race_id, horse_id)` oraz `UNIQUE (race_id, lane)`.
 - `GAME_ROUND` ma `UNIQUE (game_session_id, round_no)`. Makao ma zawsze jedną rundę na sesję, blackjack – wiele.
 - `GAME_MOVE` ma `UNIQUE (game_round_id, seq)`. Ruchy botów też są zapisywane – przydadzą się do historii i trybu treningu.
+- `GAME_SESSION`, `GAME_ROUND` i `GAME_MOVE` są w aplikacji `games`, wspólnej dla blackjacka i makao. Gracz ma najwyżej jedną sesję `ACTIVE` danej gry (`UNIQUE (user_id, game_type) WHERE status = ACTIVE`); `finished_at` jest ustawione dokładnie wtedy, gdy sesja nie jest aktywna, a `payout`, `result` i `finished_at` rundy – razem przy rozliczeniu. Usunięcie rundy nie kasuje transakcji, tylko zeruje `game_round_id`.
 - `BET` można postawić tylko na wyścig w statusie `OPEN`.
 - `BET_SELECTION` ma `UNIQUE (bet_id, race_entry_id)`. Liczba wyborów zależy od typu zakładu: WIN/PLACE – 1, QUINELLA/EXACTA – 2, TRIFECTA – 3 (walidacja w `RacingService`).
 - `RACE_EVENT` to źródło prawdy o zdarzeniach (statystyki typu „ile razy koń upadł”); `RACE.trajectory` służy tylko do animacji.
