@@ -1,9 +1,8 @@
 import { api } from './client'
 
-// ASSUMED CONTRACT: the blackjack endpoints do not exist yet. It follows the game engine
-// (backend/game_engine/blackjack.py): the table is BlackjackGame.view_for(<player's seat>)
-// plus a few fields of GAME_SESSION (docs/architecture.md). Bots come in a separate task;
-// until then the player sits alone, and `seats` holds only the player's seat.
+// Contract: docs/api/blackjack.yaml. The table is BlackjackGame.view_for(<player's seat>)
+// plus a few fields of GAME_SESSION. Bots come in a separate task; until then the player
+// sits alone, and `seats` holds only the player's seat.
 
 // Card code from the engine (Card.code): rank + suit, e.g. '10H', 'AS', 'QD'. null = face down.
 export type CardCode = string
