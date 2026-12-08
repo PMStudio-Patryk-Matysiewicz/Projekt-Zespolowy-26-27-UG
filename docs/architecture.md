@@ -771,6 +771,8 @@ Serwisy łączą `game_engine` z bazą i portfelem. Widoki DRF tylko walidują �
 
 Kontrakt endpointów blackjacka (ścieżki, ciała żądań, kody błędów, kształt stołu) jest w [docs/api/blackjack.yaml](api/blackjack.yaml). Widoki i ekrany budujemy według niego; zmiana kontraktu idzie przez PR.
 
+`BlackjackService` (`backend/blackjack/services.py`) ma na razie `open_table(user, seat)`, `place_bet(user, amount)` i `leave_table(user)`: gracz ma jeden otwarty stół, więc zamiast `session_id` wystarcza `user`, a boty (`bot_count`, `difficulty`) dojdą w SCRUM-96. Każda zmiana stołu blokuje wiersz `GAME_SESSION` przez `select_for_update()` do końca transakcji, a portfel zawsze po nim. Zakład i wypłata są w ledgerze z `game_round_id`; blackjack przy rozdaniu rozlicza rundę od razu.
+
 ```mermaid
 classDiagram
     direction TB

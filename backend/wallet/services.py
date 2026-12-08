@@ -37,7 +37,7 @@ def open_wallet(user):
 
 
 @transaction.atomic
-def post_transaction(wallet, type, amount, description=''):
+def post_transaction(wallet, type, amount, description='', game_round=None):
     """Apply a signed amount to the wallet under a row lock and record it in the ledger."""
     if amount == 0:
         raise ValueError('Transaction amount must not be zero.')
@@ -51,22 +51,23 @@ def post_transaction(wallet, type, amount, description=''):
     locked.save(update_fields=['balance', 'updated_at'])
     wallet.balance = new_balance
     return Transaction.objects.create(
-        wallet=locked, type=type, amount=amount, balance_after=new_balance, description=description,
+        wallet=locked, type=type, amount=amount, balance_after=new_balance,
+        description=description, game_round=game_round,
     )
 
 
-def credit(wallet, type, amount, description=''):
+def credit(wallet, type, amount, description='', game_round=None):
     """Add chips (amount > 0) through post_transaction: same row lock, same ledger entry."""
     if amount <= 0:
         raise ValueError('Credit amount must be positive.')
-    return post_transaction(wallet, type, amount, description)
+    return post_transaction(wallet, type, amount, description, game_round)
 
 
-def debit(wallet, type, amount, description=''):
+def debit(wallet, type, amount, description='', game_round=None):
     """Take chips (amount > 0, stored as a negative ledger entry); InsufficientFunds if the balance is too low."""
     if amount <= 0:
         raise ValueError('Debit amount must be positive.')
-    return post_transaction(wallet, type, -amount, description)
+    return post_transaction(wallet, type, -amount, description, game_round)
 
 
 def _warsaw_midnight(day):
