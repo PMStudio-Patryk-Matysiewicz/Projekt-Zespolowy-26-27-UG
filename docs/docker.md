@@ -135,8 +135,56 @@ docker compose exec backend python manage.py createsuperuser
 ```bash
 docker compose ps                     # stan kontenerów
 docker compose logs -f --tail=100     # logi wszystkich usług
-docker compose exec db pg_dump -U zerorisk zerorisk > backup-$(date +%F).sql   # kopia bazy
 docker image prune -f                 # usunięcie starych obrazów po wdrożeniach
 ```
 
 Kontenery wstają same po restarcie serwera (`restart: unless-stopped`).
+
+### Kopie zapasowe bazy
+
+Co noc o 3:30 cron robi `pg_dump` bazy do `/srv/projekt/backups` (skrypt [`scripts/backup-db.sh`](../scripts/backup-db.sh)). Zostaje 7 najnowszych kopii, starsze skrypt usuwa dopiero po udanym zrzucie. Kopie są poza repozytorium, a `.gitignore` odrzuca pliki `*.dump` i `backup-*.sql`, więc nie da się ich tam dodać przez pomyłkę.
+
+**Konfiguracja (raz, bez `sudo`).** Cron zadziała z konta osoby, która go ustawi, a ta musi być w grupie `docker`.
+
+```bash
+mkdir -p /srv/projekt/backups
+chgrp projekt /srv/projekt/backups
+chmod 2770 /srv/projekt/backups    # grupa projekt czyta i usuwa kopie, inni nie mają dostępu
+cd /srv/projekt/zerorisk && git pull
+bash scripts/backup-db.sh          # pierwsza kopia ręcznie, żeby zobaczyć, że działa
+crontab -e
+```
+
+W crontabie dopisz linię:
+
+```
+30 3 * * * bash /srv/projekt/zerorisk/scripts/backup-db.sh >> /srv/projekt/backups/backup.log 2>&1
+```
+
+Sprawdzenie: `ls -lh /srv/projekt/backups` pokazuje pliki `zerorisk-RRRR-MM-DD_GGMMSS.dump`, a `tail /srv/projekt/backups/backup.log` ostatnie uruchomienia. Ręcznie uruchomiona kopia też liczy się do limitu 7.
+
+**Odtwarzanie.** Kopia jest w formacie `pg_dump --format=custom`, więc wczytuje ją `pg_restore`. Polecenia wykonuj w `/srv/projekt/zerorisk`.
+
+Najpierw test na kopii bazy. Nic nie rusza prawdziwych danych, więc można go robić w każdej chwili:
+
+```bash
+FILE=$(ls -1 /srv/projekt/backups/zerorisk-*.dump | tail -n 1)   # najnowsza kopia
+docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" zerorisk_restore_test'
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d zerorisk_restore_test --no-owner --exit-on-error' < "$FILE"
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d zerorisk_restore_test -c "SELECT count(*) FROM accounts_user"'
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" zerorisk_restore_test'
+```
+
+Liczba kont ma się zgadzać z tym, co jest w prawdziwej bazie (`-d "$POSTGRES_DB"` zamiast `zerorisk_restore_test`).
+
+Odtworzenie prawdziwej bazy (**kasuje obecne dane**, używamy po awarii lub nieudanym wdrożeniu):
+
+```bash
+FILE=/srv/projekt/backups/zerorisk-RRRR-MM-DD_GGMMSS.dump   # wybierz kopię z ls
+docker compose stop backend                                  # nikt nie może być połączony z bazą
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < "$FILE"
+docker compose start backend
+```
+
+Po odtworzeniu sprawdź `/api/health` i zaloguj się na konto testowe. Jeśli kopia jest starsza niż aktualny kod, `backend` zastosuje brakujące migracje przy starcie.
