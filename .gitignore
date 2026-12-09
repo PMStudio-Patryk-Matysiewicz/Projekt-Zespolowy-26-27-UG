@@ -21,3 +21,9 @@ frontend/coverage/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Kopie bazy nigdy nie trafiają do repozytorium (na serwerze leżą w /srv/projekt/backups).
+*.dump
+*.dump.partial
+backup-*.sql
+backups/
