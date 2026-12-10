@@ -51,25 +51,12 @@ class BasicStrategy:
         if pair_action and pair_action in legal:
             return pair_action
 
-        soft_action = cls._soft_action(cards, dealer)
-        if soft_action and soft_action in legal:
-            return soft_action
+        action = cls._soft_action(cards, dealer) or cls._hard_action(cards, dealer)
 
-        total = cls._total(cards)
-        if total <= 8:
-            action = Action.HIT
-        elif total == 9:
-            action = Action.DOUBLE if dealer in (3, 4, 5, 6) else Action.HIT
-        elif total == 10:
-            action = Action.DOUBLE if dealer in range(2, 10) else Action.HIT
-        elif total == 11:
-            action = Action.DOUBLE if dealer in range(2, 11) else Action.HIT
-        elif total == 12:
-            action = Action.STAND if dealer in (4, 5, 6) else Action.HIT
-        elif 13 <= total <= 16:
-            action = Action.STAND if dealer in range(2, 7) else Action.HIT
-        else:
-            action = Action.STAND
+        if action == Action.DOUBLE and Action.DOUBLE not in legal:
+            # Doubling is only allowed on two cards. Chart: "double, otherwise stand" for soft 18 and up, else hit.
+            soft_stand = cls._is_soft(cards) and cls._total(cards) >= 18
+            action = Action.STAND if soft_stand else Action.HIT
 
         if action not in legal:
             action = Action.STAND if Action.STAND in legal else Action.HIT
@@ -111,10 +98,38 @@ class BasicStrategy:
         return None
 
     @classmethod
+    def _hard_action(cls, cards, dealer):
+        total = cls._total(cards)
+        if total <= 8:
+            return Action.HIT
+        if total == 9:
+            return Action.DOUBLE if dealer in (3, 4, 5, 6) else Action.HIT
+        if total == 10:
+            return Action.DOUBLE if dealer in range(2, 10) else Action.HIT
+        if total == 11:
+            return Action.DOUBLE if dealer in range(2, 11) else Action.HIT
+        if total == 12:
+            return Action.STAND if dealer in (4, 5, 6) else Action.HIT
+        if 13 <= total <= 16:
+            return Action.STAND if dealer in range(2, 7) else Action.HIT
+        return Action.STAND
+
+    @classmethod
+    def _is_soft(cls, cards):
+        """True when an ace still counts as 11, so the hand cannot bust on the next card."""
+        aces = sum(card.rank == Rank.ACE for card in cards)
+        if not aces:
+            return False
+        low_total = sum(1 if card.rank == Rank.ACE else min(cls._point(card.rank), 10) for card in cards)
+        return low_total + 10 <= 21
+
+    @classmethod
     def _soft_action(cls, cards, dealer):
-        if not any(card.rank == Rank.ACE for card in cards):
+        if not cls._is_soft(cards):
             return None
         total = cls._total(cards)
+        if total == 12:
+            return Action.HIT  # A,A that cannot be split
         if total < 13 or total > 20:
             return None
         if total in (13, 14):
@@ -229,10 +244,11 @@ class BlackjackBot:
             hand_view = hand
             turn = hand_view.get('turn')
             seat = turn.get('seat') if isinstance(turn, dict) else hand_view.get('seat')
+            seat_hands = hand_view.get('hands', {})
             if seat is not None:
-                hands = hand_view.get('hands', {}).get(str(seat), [])
+                hands = seat_hands.get(seat) or seat_hands.get(str(seat)) or []
             else:
-                hands = next(iter(hand_view.get('hands', {}).values()), [])
+                hands = next(iter(seat_hands.values()), [])
             hand = hands[turn.get('hand', 0)] if isinstance(turn, dict) and hands else {}
             dealer_upcard = hand_view.get('dealer', {}).get('cards', [None])[0]
             legal_actions = hand_view.get('actions', legal_actions)
