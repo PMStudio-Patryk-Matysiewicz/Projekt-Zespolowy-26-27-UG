@@ -9,14 +9,15 @@ from rest_framework.test import APITestCase
 from game_engine.racing import TICK_SECONDS
 from racing import services
 from racing.models import Horse, Race, RaceEntry, RaceEvent
-from racing.services import DISTANCES, create_race
+from racing.services import DISTANCES, create_race, place_bet
+from wallet.services import open_wallet
 
 User = get_user_model()
 CREATE = reverse('racing-race-create')
 
 RACE_KEYS = {
     'id', 'status', 'distance', 'track_condition', 'created_at', 'finished_at',
-    'tick_seconds', 'entries', 'trajectory', 'events',
+    'tick_seconds', 'entries', 'bets', 'trajectory', 'events',
 }
 ENTRY_KEYS = {'id', 'lane', 'horse', 'day_form', 'win_odds', 'place_odds', 'status', 'final_position', 'finish_time'}
 HORSE_KEYS = {'id', 'name', 'speed', 'stamina', 'consistency', 'running_style', 'preferred_track'}
@@ -26,9 +27,18 @@ def detail_url(pk):
     return reverse('racing-race-detail', kwargs={'pk': pk})
 
 
+def bets_url(pk):
+    return reverse('racing-race-bets', kwargs={'pk': pk})
+
+
+def run_url(pk):
+    return reverse('racing-race-run', kwargs={'pk': pk})
+
+
 class RacingApiTestCase(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='rider', email='rider@example.com', password='x-Pass-12345')
+        open_wallet(self.user)
         self.client.force_authenticate(self.user)
 
     def fast_odds(self):
@@ -39,7 +49,9 @@ class RacingApiTestCase(APITestCase):
 
 class AuthenticationTests(APITestCase):
     def test_every_endpoint_needs_a_login(self):
-        for method, url in [('post', CREATE), ('get', detail_url(1))]:
+        for method, url in [
+            ('post', CREATE), ('get', detail_url(1)), ('post', bets_url(1)), ('post', run_url(1)),
+        ]:
             with self.subTest(method=method, url=url):
                 self.assertEqual(getattr(self.client, method)(url).status_code, 403)
 
@@ -156,8 +168,10 @@ class RetrieveRaceApiTests(RacingApiTestCase):
 
     def test_the_number_of_queries_does_not_grow_with_the_field(self):
         race = create_race(self.user, seed=21)
+        for entry in race.entries.all()[:3]:
+            place_bet(self.user, race.pk, 'win', entry.pk, 20)
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(6):
             self.client.get(detail_url(race.pk))
 
 
@@ -173,6 +187,8 @@ class SchemaTests(APITestCase):
         self.assertEqual(operations, {
             ('/api/racing/races', 'post'): 'racing_races_create',
             ('/api/racing/races/{id}', 'get'): 'racing_races_retrieve',
+            ('/api/racing/races/{id}/bets', 'post'): 'racing_races_bets_create',
+            ('/api/racing/races/{id}/run', 'post'): 'racing_races_run',
         })
         self.assertEqual(
             set(schema['components']['schemas']['Race']['properties']),

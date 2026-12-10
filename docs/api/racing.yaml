@@ -3,9 +3,8 @@ info:
   title: ZeroRisk API - racing
   version: 1.0.0
   description: |
-    Contract for the horse race endpoints. This file covers opening a race and reading it
-    (SCRUM-111); betting and running a race (SCRUM-113) add their endpoints to it.
-    Once the views exist, the generated schema (`/api/schema/`) must match this file.
+    Contract for the horse race endpoints: opening a race and reading it (SCRUM-111), betting on
+    it and running it (SCRUM-113). The generated schema (`/api/schema/`) must match this file.
 
     A player opens a race on demand. The server picks 6 to 8 active horses, the distance and
     the track from a seed, draws the day form of every horse and calculates WIN and PLACE odds
@@ -17,6 +16,12 @@ info:
     the `X-CSRFToken` header. A player sees only their own races.
 
     Odds are decimal and include the stake: odds 3.5 on a stake of 100 pay back 350.
+
+    The flow of one race: open it, place any number of bets while it is `open`, run it once. The
+    run settles every bet in the same step, so the response already holds the payouts and the
+    wallet has the winnings. A WIN bet wins when its horse finishes first, a PLACE bet when its
+    horse finishes in the first three. A horse that does not finish (`dnf`) loses both. A payout
+    is the stake times the odds the bet was placed at, rounded down to whole chips.
 servers:
   - url: /
 security:
@@ -78,12 +83,113 @@ paths:
                 $ref: '#/components/schemas/RacingDetail'
               example:
                 detail: Not found.
+  /api/racing/races/{id}/bets:
+    post:
+      operationId: racing_races_bets_create
+      summary: Bet on a horse of an open race
+      description: |
+        The stake is taken from the wallet as a `bet` transaction in the same step that stores the
+        bet. The bet keeps the odds the entry shows at that moment. A player may place any number
+        of bets on one race, on the same horse too.
+      tags: [racing]
+      parameters:
+        - $ref: '#/components/parameters/RaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BetRequest'
+            example:
+              bet_type: win
+              entry: 71
+              amount: 100
+      responses:
+        '201':
+          description: The bet, with the wallet balance after the stake was taken.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacedBet'
+        '400':
+          description: |
+            A field is wrong. The stake must be 10 to 1,000 chips and not above the balance
+            (`amount`), the type must be `win` or `place` (`bet_type`) and the entry must belong
+            to this race (`entry`). Nothing is stored and nothing is taken.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldErrors'
+              example:
+                amount: [Za mało żetonów.]
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          description: No such race, or it belongs to another player.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacingDetail'
+              example:
+                detail: No such race.
+        '409':
+          description: The race has already been run and takes no more bets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacingDetail'
+              example:
+                detail: This race has already been run.
+  /api/racing/races/{id}/run:
+    post:
+      operationId: racing_races_run
+      summary: Run the race and pay the bets
+      description: |
+        The request has no body. The server runs the race from its seed, stores the result, the
+        events and the trajectory, and settles every bet. The client plays the returned
+        `trajectory` and `events` as an animation and then shows the result and the payouts.
+        A race is run once: a second request is a 409 and pays nothing.
+      tags: [racing]
+      parameters:
+        - $ref: '#/components/parameters/RaceId'
+      responses:
+        '200':
+          description: The finished race with positions, replay and settled bets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Race'
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          description: No such race, or it belongs to another player.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacingDetail'
+              example:
+                detail: No such race.
+        '409':
+          description: The race has already been run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacingDetail'
+              example:
+                detail: This race has already been run.
 components:
   securitySchemes:
     cookieAuth:
       type: apiKey
       in: cookie
       name: sessionid
+  parameters:
+    RaceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
   responses:
     NotAuthenticated:
       description: Not logged in, or the CSRF token is missing on a POST.
@@ -95,7 +201,7 @@ components:
     Race:
       type: object
       required:
-        [id, status, distance, track_condition, created_at, finished_at, tick_seconds, entries, trajectory, events]
+        [id, status, distance, track_condition, created_at, finished_at, tick_seconds, entries, bets, trajectory, events]
       properties:
         id:
           type: integer
@@ -122,6 +228,11 @@ components:
           description: The starting field in lane order, lane 1 first.
           items:
             $ref: '#/components/schemas/RaceEntry'
+        bets:
+          type: array
+          description: The player's bets on this race, oldest first. Pending until the race is run.
+          items:
+            $ref: '#/components/schemas/Bet'
         trajectory:
           type: array
           nullable: true
@@ -153,6 +264,7 @@ components:
             status: running
             final_position: null
             finish_time: null
+        bets: []
         trajectory: null
         events: []
     RaceEntry:
@@ -246,6 +358,74 @@ components:
           description: |
             What it did, for example `{"speed_penalty": 0.2, "ticks": 2}` for a stumble
             or `{"boost": 0.06, "ticks": 3}` for a burst. A fall has no effect fields.
+    Bet:
+      type: object
+      required: [id, bet_type, entry, amount, odds, status, payout, created_at]
+      properties:
+        id:
+          type: integer
+        bet_type:
+          $ref: '#/components/schemas/BetType'
+        entry:
+          type: integer
+          description: Id of the race entry (not of the horse) the bet is on.
+        amount:
+          type: integer
+          description: The stake in chips.
+        odds:
+          type: number
+          description: Decimal odds at the moment the bet was placed.
+        status:
+          type: string
+          enum: [pending, won, lost]
+        payout:
+          type: integer
+          nullable: true
+          description: Chips paid back including the stake; 0 for a lost bet, null while pending.
+        created_at:
+          type: string
+          format: date-time
+      example:
+        id: 5
+        bet_type: win
+        entry: 71
+        amount: 100
+        odds: 6.43
+        status: won
+        payout: 643
+        created_at: '2026-12-10T17:41:30.120Z'
+    PlacedBet:
+      allOf:
+        - $ref: '#/components/schemas/Bet'
+        - type: object
+          required: [balance]
+          properties:
+            balance:
+              type: integer
+              description: The wallet balance after the stake was taken.
+    BetRequest:
+      type: object
+      required: [bet_type, entry, amount]
+      properties:
+        bet_type:
+          $ref: '#/components/schemas/BetType'
+        entry:
+          type: integer
+          description: Id of a race entry of this race.
+        amount:
+          type: integer
+          minimum: 10
+          maximum: 1000
+    BetType:
+      type: string
+      enum: [win, place]
+    FieldErrors:
+      type: object
+      description: Messages per request field.
+      additionalProperties:
+        type: array
+        items:
+          type: string
     RacingDetail:
       type: object
       required: [detail]
