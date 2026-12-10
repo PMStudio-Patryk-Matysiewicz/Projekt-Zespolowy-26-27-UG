@@ -4,6 +4,8 @@ A race is a list of horses run over a distance in metres on a track. Time moves 
 of TICK_SECONDS. Every tick each running horse picks an effort (its PacingStrategy), may
 get a random event (EventGenerator) and moves forward. The same seed, horses, distance and
 track always give the same race, events and trajectory included.
+
+Odds are decimal and include the stake: odds 3.0 on a bet of 100 pays 300 on a win.
 """
 
 import random
@@ -52,6 +54,23 @@ class EventType(StrEnum):
     INJURY = 'injury'
     FALL = 'fall'
     BAD_START = 'bad_start'
+
+
+class BetType(StrEnum):
+    WIN = 'win'
+    PLACE = 'place'
+    QUINELLA = 'quinella'
+    EXACTA = 'exacta'
+    TRIFECTA = 'trifecta'
+
+
+BET_SELECTION_SIZE = {
+    BetType.WIN: 1,
+    BetType.PLACE: 1,
+    BetType.QUINELLA: 2,
+    BetType.EXACTA: 2,
+    BetType.TRIFECTA: 3,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -382,3 +401,96 @@ class RaceSimulator:
             day_forms={r.horse.id: round(r.day_form, 3) for r in runners},
             trajectory=trajectory,
         )
+
+
+class OddsTable:
+    """Odds from a set of simulated races. Keeps the top three of every simulated race."""
+
+    def __init__(self, horse_ids, sampled_top3, margin, min_odds, max_odds):
+        self.horse_ids = list(horse_ids)
+        self.sampled_top3 = sampled_top3
+        self.margin = margin
+        self.min_odds = min_odds
+        self.max_odds = max_odds
+
+    @property
+    def simulations(self):
+        return len(self.sampled_top3)
+
+    def probability(self, bet_type, selection):
+        selection = self._check(bet_type, selection)
+        hits = sum(1 for top3 in self.sampled_top3 if BetEvaluator.top3_wins(bet_type, selection, top3))
+        return hits / self.simulations
+
+    def odds_for(self, bet_type, selection):
+        probability = self.probability(bet_type, selection)
+        if probability == 0:
+            return self.max_odds
+        odds = (1.0 - self.margin) / probability
+        return round(min(self.max_odds, max(self.min_odds, odds)), 2)
+
+    def win_odds(self):
+        return {h: self.odds_for(BetType.WIN, [h]) for h in self.horse_ids}
+
+    def place_odds(self):
+        return {h: self.odds_for(BetType.PLACE, [h]) for h in self.horse_ids}
+
+    def _check(self, bet_type, selection):
+        bet_type = BetType(bet_type)
+        selection = list(selection)
+        if len(selection) != BET_SELECTION_SIZE[bet_type]:
+            raise ValueError(f'{bet_type.value} needs {BET_SELECTION_SIZE[bet_type]} horse(s)')
+        if len(set(selection)) != len(selection):
+            raise ValueError('a horse can be chosen only once')
+        unknown = [h for h in selection if h not in self.horse_ids]
+        if unknown:
+            raise ValueError(f'unknown horse: {unknown[0]}')
+        return selection
+
+
+class OddsCalculator:
+    """Runs many simulations with seeds derived from the race seed and turns frequencies into odds.
+    odds = (1 - margin) / probability, kept between min_odds and max_odds; a result that never
+    happened in the simulations gets max_odds."""
+
+    def __init__(self, simulations=1000, margin=0.10, min_odds=1.01, max_odds=100.0):
+        if simulations < 1:
+            raise ValueError('simulations must be at least 1')
+        self.simulations = simulations
+        self.margin = margin
+        self.min_odds = min_odds
+        self.max_odds = max_odds
+
+    def compute(self, horses, track, seed, distance):
+        horses = list(horses)
+        master = random.Random(seed)
+        sampled = []
+        for _ in range(self.simulations):
+            sim = RaceSimulator(master.getrandbits(63), distance, track)
+            result = sim.run(horses, record=False)
+            sampled.append(tuple(result.finishing_order[:PLACE_SLOTS]))
+        return OddsTable([h.id for h in horses], sampled, self.margin, self.min_odds, self.max_odds)
+
+
+class BetEvaluator:
+    """Decides whether a bet won. Horses that did not finish are not in finishing_order,
+    so a bet that includes one of them loses."""
+
+    @staticmethod
+    def is_winning(bet_type, selection, result):
+        return BetEvaluator.top3_wins(bet_type, list(selection), tuple(result.finishing_order[:PLACE_SLOTS]))
+
+    @staticmethod
+    def top3_wins(bet_type, selection, top3):
+        bet_type = BetType(bet_type)
+        if bet_type == BetType.WIN:
+            return len(top3) >= 1 and top3[0] == selection[0]
+        if bet_type == BetType.PLACE:
+            return selection[0] in top3
+        if bet_type == BetType.QUINELLA:
+            return len(top3) >= 2 and set(top3[:2]) == set(selection)
+        if bet_type == BetType.EXACTA:
+            return len(top3) >= 2 and list(top3[:2]) == list(selection)
+        if bet_type == BetType.TRIFECTA:
+            return len(top3) == 3 and list(top3) == list(selection)
+        raise ValueError(f'unknown bet type: {bet_type}')

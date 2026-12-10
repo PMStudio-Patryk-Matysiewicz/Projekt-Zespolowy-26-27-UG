@@ -4,13 +4,19 @@ import unittest
 from collections import Counter
 
 from game_engine.racing import (
+    BET_SELECTION_SIZE,
     PACING,
+    BetEvaluator,
+    BetType,
     CloserPacing,
     EventGenerator,
     EventType,
     FrontRunnerPacing,
     HorseStats,
+    OddsCalculator,
+    OddsTable,
     RaceEvent,
+    RaceResult,
     RaceSimulator,
     RaceView,
     RunnerState,
@@ -417,3 +423,181 @@ class SimulatorTests(unittest.TestCase):
         result = RaceSimulator(1, 1600, 'muddy').run(mixed_field(), record=False)
 
         self.assertEqual(len(result.finishing_order) + len(result.dnf), 6)
+
+
+class OddsTests(unittest.TestCase):
+    def table(self, horses=None, simulations=400, seed=42, **kwargs):
+        return OddsCalculator(simulations=simulations, **kwargs).compute(
+            horses or mixed_field(), TrackCondition.DRY, seed, 1600
+        )
+
+    def test_same_seed_gives_the_same_odds(self):
+        self.assertEqual(self.table(seed=7).win_odds(), self.table(seed=7).win_odds())
+
+    def test_different_seed_gives_different_samples(self):
+        self.assertNotEqual(self.table(seed=7).sampled_top3, self.table(seed=8).sampled_top3)
+
+    def test_one_odds_value_per_horse(self):
+        table = self.table()
+        ids = {h.id for h in mixed_field()}
+
+        self.assertEqual(set(table.win_odds()), ids)
+        self.assertEqual(set(table.place_odds()), ids)
+        self.assertEqual(table.simulations, 400)
+
+    def test_win_odds_carry_the_margin(self):
+        table = self.table(simulations=1000, margin=0.10, max_odds=1000.0)
+
+        self.assertAlmostEqual(sum(1 / o for o in table.win_odds().values()), 1 / 0.9, delta=0.04)
+
+    def test_place_odds_carry_the_margin_for_three_places(self):
+        table = self.table(simulations=1000, margin=0.10, max_odds=1000.0)
+
+        self.assertAlmostEqual(sum(1 / o for o in table.place_odds().values()), 3 / 0.9, delta=0.15)
+
+    def test_place_odds_are_shorter_than_win_odds(self):
+        table = self.table()
+        win, place = table.win_odds(), table.place_odds()
+
+        for horse_id in win:
+            self.assertLessEqual(place[horse_id], win[horse_id])
+
+    def test_a_clearly_better_horse_is_the_favourite(self):
+        field = [horse(1, speed=100, stamina=90), horse(2, speed=60, stamina=60), horse(3, speed=55, stamina=55), horse(4, speed=50)]
+
+        win = self.table(field, simulations=500).win_odds()
+
+        self.assertEqual(min(win, key=win.get), '1')
+        self.assertEqual(max(win, key=win.get), max(['2', '3', '4'], key=win.get))
+        self.assertLess(win['1'], 2.0)
+
+    def test_odds_are_kept_between_min_and_max(self):
+        table = self.table(simulations=1, min_odds=1.01, max_odds=50.0)
+        odds = list(table.win_odds().values())
+
+        self.assertEqual(max(odds), 50.0)
+        self.assertEqual(min(odds), 1.01)
+        self.assertTrue(all(1.01 <= o <= 50.0 for o in odds))
+
+    def test_odds_are_rounded_to_two_decimals(self):
+        for odds in self.table().win_odds().values():
+            self.assertEqual(odds, round(odds, 2))
+
+    def test_exotic_odds_are_never_shorter_than_the_simpler_bet(self):
+        table = self.table(simulations=600)
+
+        quinella = table.odds_for(BetType.QUINELLA, ['1', '5'])
+        exacta = table.odds_for(BetType.EXACTA, ['1', '5'])
+        trifecta = table.odds_for(BetType.TRIFECTA, ['1', '5', '3'])
+
+        self.assertGreaterEqual(exacta, quinella)
+        self.assertGreaterEqual(trifecta, exacta)
+
+    def test_quinella_ignores_the_order_and_exacta_does_not(self):
+        table = self.table(simulations=600)
+
+        self.assertEqual(table.odds_for(BetType.QUINELLA, ['1', '5']), table.odds_for(BetType.QUINELLA, ['5', '1']))
+        self.assertEqual(table.probability(BetType.EXACTA, ['1', '5']) + table.probability(BetType.EXACTA, ['5', '1']), table.probability(BetType.QUINELLA, ['1', '5']))
+
+    def test_odds_for_rejects_wrong_selections(self):
+        table = self.table(simulations=20)
+
+        with self.assertRaises(ValueError):
+            table.odds_for(BetType.WIN, ['1', '2'])
+        with self.assertRaises(ValueError):
+            table.odds_for(BetType.EXACTA, ['1', '1'])
+        with self.assertRaises(ValueError):
+            table.odds_for(BetType.WIN, ['99'])
+        with self.assertRaises(ValueError):
+            table.odds_for('jackpot', ['1'])
+
+    def test_needs_at_least_one_simulation(self):
+        with self.assertRaises(ValueError):
+            OddsCalculator(simulations=0)
+
+    def test_odds_are_json_serialisable_as_a_snapshot(self):
+        snapshot = {'win': self.table().win_odds(), 'place': self.table().place_odds()}
+
+        self.assertEqual(json.loads(json.dumps(snapshot)), snapshot)
+
+    def test_odds_do_not_depend_on_the_order_of_horses_in_the_field(self):
+        forward = self.table(mixed_field(), seed=3).win_odds()
+        backward = self.table(list(reversed(mixed_field())), seed=3).win_odds()
+
+        # Simulations run horses in list order, so the numbers differ a little, but the
+        # ranking of the field must not.
+        self.assertEqual(sorted(forward, key=forward.get)[0], sorted(backward, key=backward.get)[0])
+
+
+def result_of(order, dnf=()):
+    return RaceResult(list(order), list(dnf), {h: float(i) for i, h in enumerate(order, start=60)}, [], {}, [])
+
+
+class BetEvaluatorTests(unittest.TestCase):
+    def setUp(self):
+        self.result = result_of(['a', 'b', 'c', 'd'], dnf=['e'])
+
+    def wins(self, bet_type, selection, result=None):
+        return BetEvaluator.is_winning(bet_type, selection, result or self.result)
+
+    def test_win(self):
+        self.assertTrue(self.wins(BetType.WIN, ['a']))
+        self.assertFalse(self.wins(BetType.WIN, ['b']))
+
+    def test_place_is_top_three(self):
+        self.assertTrue(self.wins(BetType.PLACE, ['a']))
+        self.assertTrue(self.wins(BetType.PLACE, ['c']))
+        self.assertFalse(self.wins(BetType.PLACE, ['d']))
+
+    def test_quinella_is_the_first_two_in_any_order(self):
+        self.assertTrue(self.wins(BetType.QUINELLA, ['a', 'b']))
+        self.assertTrue(self.wins(BetType.QUINELLA, ['b', 'a']))
+        self.assertFalse(self.wins(BetType.QUINELLA, ['a', 'c']))
+
+    def test_exacta_needs_the_exact_order(self):
+        self.assertTrue(self.wins(BetType.EXACTA, ['a', 'b']))
+        self.assertFalse(self.wins(BetType.EXACTA, ['b', 'a']))
+
+    def test_trifecta_needs_the_exact_top_three(self):
+        self.assertTrue(self.wins(BetType.TRIFECTA, ['a', 'b', 'c']))
+        self.assertFalse(self.wins(BetType.TRIFECTA, ['a', 'c', 'b']))
+        self.assertFalse(self.wins(BetType.TRIFECTA, ['a', 'b', 'd']))
+
+    def test_a_horse_that_did_not_finish_loses_every_bet(self):
+        for bet_type, selection in [
+            (BetType.WIN, ['e']),
+            (BetType.PLACE, ['e']),
+            (BetType.QUINELLA, ['a', 'e']),
+            (BetType.EXACTA, ['a', 'e']),
+            (BetType.TRIFECTA, ['a', 'b', 'e']),
+        ]:
+            self.assertFalse(self.wins(bet_type, selection), bet_type)
+
+    def test_fewer_than_three_finishers(self):
+        short = result_of(['a', 'b'], dnf=['c', 'd'])
+
+        self.assertTrue(self.wins(BetType.PLACE, ['b'], short))
+        self.assertTrue(self.wins(BetType.EXACTA, ['a', 'b'], short))
+        self.assertFalse(self.wins(BetType.TRIFECTA, ['a', 'b', 'c'], short))
+
+    def test_nobody_finished(self):
+        nobody = result_of([], dnf=['a', 'b'])
+
+        for bet_type, size in BET_SELECTION_SIZE.items():
+            self.assertFalse(self.wins(bet_type, ['a', 'b', 'c'][:size], nobody), bet_type)
+
+    def test_accepts_the_bet_type_as_a_string(self):
+        self.assertTrue(self.wins('win', ['a']))
+
+    def test_unknown_bet_type_is_an_error(self):
+        with self.assertRaises(ValueError):
+            self.wins('jackpot', ['a'])
+
+    def test_odds_table_and_evaluator_agree_on_the_same_race(self):
+        table = OddsTable(['a', 'b', 'c', 'd'], [('a', 'b', 'c'), ('b', 'a', 'd'), ('a', 'c', 'b'), ('d', 'a', 'b')], 0.0, 1.01, 100.0)
+
+        self.assertEqual(table.probability(BetType.WIN, ['a']), 0.5)
+        self.assertEqual(table.probability(BetType.PLACE, ['a']), 1.0)
+        self.assertEqual(table.probability(BetType.EXACTA, ['b', 'a']), 0.25)
+        self.assertEqual(table.odds_for(BetType.WIN, ['a']), 2.0)
+        self.assertEqual(table.odds_for(BetType.TRIFECTA, ['c', 'b', 'a']), 100.0)
