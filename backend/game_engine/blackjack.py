@@ -334,12 +334,12 @@ class BlackjackGame:
         }
 
 
-from .bots import (  # noqa: E402 - re-export bot APIs with the blackjack engine
-    BasicStrategy,
-    BasicStrategyBot,
-    BlackjackBot,
-    CardCounter,
-    HiLoBettingBot,
-    HiLoCounter,
-    TextbookPolicy,
+from .bots import (  # noqa: E402, I001 - re-export bot APIs with the blackjack engine
+    BasicStrategy as BasicStrategy,
+    BasicStrategyBot as BasicStrategyBot,
+    BlackjackBot as BlackjackBot,
+    CardCounter as CardCounter,
+    HiLoBettingBot as HiLoBettingBot,
+    HiLoCounter as HiLoCounter,
+    TextbookPolicy as TextbookPolicy,
 )
