@@ -37,6 +37,9 @@ class Transaction(models.Model):
     game_round = models.ForeignKey(
         'games.GameRound', on_delete=models.SET_NULL, null=True, blank=True, related_name='transactions',
     )
+    bet = models.ForeignKey(
+        'racing.Bet', on_delete=models.SET_NULL, null=True, blank=True, related_name='transactions',
+    )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -46,6 +49,10 @@ class Transaction(models.Model):
                 condition=models.Q(balance_after__gte=0), name='transaction_balance_after_non_negative',
             ),
             models.CheckConstraint(condition=~models.Q(amount=0), name='transaction_amount_non_zero'),
+            models.CheckConstraint(
+                condition=models.Q(game_round__isnull=True) | models.Q(bet__isnull=True),
+                name='transaction_round_or_bet',
+            ),
         ]
 
     def __str__(self):

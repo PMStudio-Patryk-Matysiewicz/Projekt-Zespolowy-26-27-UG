@@ -1,8 +1,8 @@
 """Horse racing: horses, races with their starting field, and the events of a run.
 
-The shape follows the ER diagram in docs/architecture.md. Bets (Bet, BetSelection) and the race
-simulation come with the later racing tasks; the odds and the result of a run are stored here so
-a finished race can be replayed from its seed, trajectory and events.
+The shape follows the ER diagram in docs/architecture.md. The odds and the result of a run are
+stored here so a finished race can be replayed from its seed, trajectory and events; a Bet keeps
+the odds it was placed at and the chips it paid out.
 """
 
 from django.conf import settings
@@ -152,3 +152,59 @@ class RaceEvent(models.Model):
 
     def __str__(self):
         return f'{self.get_type_display()} at step {self.tick} (race #{self.race_id})'
+
+
+class Bet(models.Model):
+    """A bet on a horse of an open race. The stake is taken when it is placed; a win is paid when
+    the race is run. `odds_at_bet` is the decimal odds of the entry at that moment."""
+
+    class Type(models.TextChoices):
+        WIN = 'win', 'Win'
+        PLACE = 'place', 'Place'
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        WON = 'won', 'Won'
+        LOST = 'lost', 'Lost'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='bets')
+    race = models.ForeignKey(Race, on_delete=models.CASCADE, related_name='bets')
+    bet_type = models.CharField(max_length=10, choices=Type.choices)
+    amount = models.BigIntegerField(help_text='Stake in chips.')
+    odds_at_bet = models.DecimalField(max_digits=8, decimal_places=2)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    payout = models.BigIntegerField(null=True, blank=True, help_text='Chips paid back including the stake; 0 for a lost bet.')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name='bet_amount_positive'),
+            models.CheckConstraint(condition=Q(odds_at_bet__gte=1), name='bet_odds_at_least_one'),
+            models.CheckConstraint(
+                condition=Q(status='pending', payout__isnull=True)
+                | Q(status='won', payout__isnull=False, payout__gt=0)
+                | Q(status='lost', payout=0),
+                name='bet_payout_matches_status',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.get_bet_type_display()} bet of {self.amount} on race #{self.race_id} ({self.get_status_display()})'
+
+
+class BetSelection(models.Model):
+    """The horse a bet is on. WIN and PLACE have exactly one; combination bets will have more."""
+
+    bet = models.ForeignKey(Bet, on_delete=models.CASCADE, related_name='selections')
+    race_entry = models.ForeignKey(RaceEntry, on_delete=models.CASCADE, related_name='selections')
+    position = models.PositiveSmallIntegerField(null=True, blank=True, help_text='Only for bets where the order counts.')
+
+    class Meta:
+        ordering = ['bet', 'id']
+        constraints = [
+            models.UniqueConstraint(fields=['bet', 'race_entry'], name='bet_selection_unique_entry'),
+        ]
+
+    def __str__(self):
+        return f'{self.race_entry} in bet #{self.bet_id}'

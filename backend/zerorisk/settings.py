@@ -206,5 +206,7 @@ SPECTACULAR_SETTINGS = {
     'ENUM_NAME_OVERRIDES': {
         'HealthStateEnum': 'core.views.HEALTH_STATES',
         'TrackConditionEnum': 'racing.models.TrackCondition',
+        'RacingBetStatusEnum': 'racing.models.Bet.Status',
+        'RacingBetTypeEnum': 'racing.models.Bet.Type',
     },
 }

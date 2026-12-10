@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Horse, Race, RaceEntry, RaceEvent
+from .models import Bet, BetSelection, Horse, Race, RaceEntry, RaceEvent
 
 
 @admin.register(Horse)
@@ -28,3 +28,16 @@ class RaceAdmin(admin.ModelAdmin):
 class RaceEventAdmin(admin.ModelAdmin):
     list_display = ('race', 'race_entry', 'tick', 'type')
     list_filter = ('type',)
+
+
+class BetSelectionInline(admin.TabularInline):
+    model = BetSelection
+    extra = 0
+
+
+@admin.register(Bet)
+class BetAdmin(admin.ModelAdmin):
+    list_display = ('id', 'user', 'race', 'bet_type', 'amount', 'odds_at_bet', 'status', 'payout', 'created_at')
+    list_filter = ('bet_type', 'status')
+    search_fields = ('user__username',)
+    inlines = [BetSelectionInline]

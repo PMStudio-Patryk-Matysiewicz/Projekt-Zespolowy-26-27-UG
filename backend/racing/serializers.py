@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from game_engine.racing import TICK_SECONDS
 
-from .models import Horse, Race, RaceEntry, RaceEvent
+from .models import Bet, Horse, Race, RaceEntry, RaceEvent
 
 
 class RacingDetailSerializer(serializers.Serializer):
@@ -44,8 +44,38 @@ class RaceEventSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class RacingBetSerializer(serializers.ModelSerializer):
+    entry = serializers.SerializerMethodField()
+    odds = serializers.FloatField(source='odds_at_bet', read_only=True)
+
+    class Meta:
+        model = Bet
+        fields = ['id', 'bet_type', 'entry', 'amount', 'odds', 'status', 'payout', 'created_at']
+        read_only_fields = fields
+
+    @extend_schema_field(serializers.IntegerField())
+    def get_entry(self, bet):
+        # WIN and PLACE bets have one selection; the horses are read from the prefetched rows.
+        return bet.selections.all()[0].race_entry_id
+
+
+class RacingPlacedBetSerializer(RacingBetSerializer):
+    balance = serializers.IntegerField(read_only=True)
+
+    class Meta(RacingBetSerializer.Meta):
+        fields = [*RacingBetSerializer.Meta.fields, 'balance']
+        read_only_fields = fields
+
+
+class RacingBetRequestSerializer(serializers.Serializer):
+    bet_type = serializers.ChoiceField(choices=Bet.Type.choices)
+    entry = serializers.IntegerField(help_text='Id of the race entry (the horse in its lane) the bet is on.')
+    amount = serializers.IntegerField()
+
+
 class RaceSerializer(serializers.ModelSerializer):
     entries = RaceEntrySerializer(many=True, read_only=True)
+    bets = RacingBetSerializer(many=True, read_only=True)
     events = RaceEventSerializer(many=True, read_only=True)
     trajectory = serializers.ListField(child=serializers.DictField(), read_only=True, allow_null=True)
     tick_seconds = serializers.SerializerMethodField()
@@ -54,7 +84,7 @@ class RaceSerializer(serializers.ModelSerializer):
         model = Race
         fields = [
             'id', 'status', 'distance', 'track_condition', 'created_at', 'finished_at',
-            'tick_seconds', 'entries', 'trajectory', 'events',
+            'tick_seconds', 'entries', 'bets', 'trajectory', 'events',
         ]
         read_only_fields = fields
 
