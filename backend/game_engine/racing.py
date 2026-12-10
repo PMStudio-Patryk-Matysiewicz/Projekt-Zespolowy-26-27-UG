@@ -461,13 +461,15 @@ class OddsCalculator:
         self.min_odds = min_odds
         self.max_odds = max_odds
 
-    def compute(self, horses, track, seed, distance):
+    def compute(self, horses, track, seed, distance, day_forms=None):
+        """Odds for the field. When `day_forms` is given (horse id -> form) every simulation uses
+        it, so the odds match the forms the players are shown; otherwise each simulation draws its own."""
         horses = list(horses)
         master = random.Random(seed)
         sampled = []
         for _ in range(self.simulations):
             sim = RaceSimulator(master.getrandbits(63), distance, track)
-            result = sim.run(horses, record=False)
+            result = sim.run(horses, day_forms=day_forms, record=False)
             sampled.append(tuple(result.finishing_order[:PLACE_SLOTS]))
         return OddsTable([h.id for h in horses], sampled, self.margin, self.min_odds, self.max_odds)
 
