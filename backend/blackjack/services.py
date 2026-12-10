@@ -10,7 +10,8 @@ import secrets
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from game_engine.blackjack import BlackjackGame, Phase, Result
+from game_engine.blackjack import Action as EngineAction
+from game_engine.blackjack import BlackjackGame, IllegalAction, Phase, Result
 from games.models import FIRST_SEAT, LAST_SEAT, GameMove, GameRound, GameSession
 from wallet.models import Transaction, Wallet
 from wallet.services import credit, debit
@@ -36,6 +37,10 @@ class InvalidSeat(ValueError):
 
 
 class InvalidBet(ValueError):
+    pass
+
+
+class InvalidMove(ValueError):
     pass
 
 
@@ -133,6 +138,48 @@ def place_bet(user, amount):
     wallet = Wallet.objects.get(user=user)
     debit(wallet, Transaction.Type.BET, amount, f'Blackjack: round {game.round_no} bet', game_round=game_round)
     game_round.add_move(GameMove.Action.BET, payload={'amount': amount})
+
+    if game.phase == Phase.SETTLED:
+        _settle(game_round, game, seat, wallet)
+    _save_state(session, game)
+    return game_round
+
+
+@transaction.atomic
+def play_action(user, action, hand_index):
+    """Play hit, stand, double or split on the hand that has the turn.
+
+    Double and split take another stake equal to the hand's bet. The move that finishes the last hand
+    lets the dealer play and settles the round in the same transaction. If anything fails (an illegal
+    move, too few chips) nothing is saved: the state, the wallet and the history stay as they were.
+    """
+    session = _locked_table(user)
+    game = BlackjackGame.from_dict(session.state)
+    seat = str(session.player_seat)
+
+    if game.phase != Phase.PLAYER_TURNS or game.turn != (seat, hand_index):
+        raise InvalidMove('This hand does not have the turn.')
+    try:
+        move = EngineAction(action)
+    except ValueError:
+        raise InvalidMove(f'Unknown action: {action}.') from None
+    if move not in game.available_actions(seat):
+        raise InvalidMove(f'{move.value} is not allowed now.')
+
+    game_round = session.rounds.get(round_no=game.round_no)
+    wallet = Wallet.objects.get(user=user)
+    extra = 0
+    if move in (EngineAction.DOUBLE, EngineAction.SPLIT):
+        extra = game.hands[seat][hand_index].bet
+        debit(wallet, Transaction.Type.BET, extra, f'Blackjack: round {game.round_no} {move.value}', game_round=game_round)
+        game_round.stake += extra
+        game_round.save(update_fields=['stake'])
+
+    try:
+        getattr(game, move.value)(seat)
+    except IllegalAction as error:
+        raise InvalidMove(str(error)) from error
+    game_round.add_move(GameMove.Action(move.value), hand_index=hand_index, payload={'amount': extra} if extra else {})
 
     if game.phase == Phase.SETTLED:
         _settle(game_round, game, seat, wallet)
