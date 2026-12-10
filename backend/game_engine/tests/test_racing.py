@@ -520,6 +520,25 @@ class OddsTests(unittest.TestCase):
 
         self.assertEqual(json.loads(json.dumps(snapshot)), snapshot)
 
+    def test_odds_follow_the_given_day_forms(self):
+        field = [horse(1), horse(2), horse(3), horse(4)]
+        calculator = OddsCalculator(simulations=400)
+
+        in_form = calculator.compute(field, TrackCondition.DRY, 5, 1600, day_forms={'1': 1.12, '2': 0.92, '3': 0.92, '4': 0.92})
+        out_of_form = calculator.compute(field, TrackCondition.DRY, 5, 1600, day_forms={'1': 0.88, '2': 1.0, '3': 1.0, '4': 1.0})
+
+        self.assertLess(in_form.win_odds()['1'], out_of_form.win_odds()['1'])
+        self.assertLess(in_form.win_odds()['1'], 2.0)
+        self.assertGreater(out_of_form.win_odds()['1'], 5.0)
+
+    def test_odds_with_given_day_forms_are_repeatable(self):
+        forms = {h.id: 1.0 for h in mixed_field()}
+
+        first = OddsCalculator(simulations=100).compute(mixed_field(), TrackCondition.WET, 9, 2000, day_forms=forms)
+        second = OddsCalculator(simulations=100).compute(mixed_field(), TrackCondition.WET, 9, 2000, day_forms=forms)
+
+        self.assertEqual(first.sampled_top3, second.sampled_top3)
+
     def test_odds_do_not_depend_on_the_order_of_horses_in_the_field(self):
         forward = self.table(mixed_field(), seed=3).win_odds()
         backward = self.table(list(reversed(mixed_field())), seed=3).win_odds()
