@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     'wallet',
     'games',
     'blackjack',
+    'racing',
     'leaderboard',
 ]
 
