@@ -10,6 +10,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include('accounts.urls')),
     path('api/blackjack/', include('blackjack.urls')),
+    path('api/racing/', include('racing.urls')),
     path('api/wallet', WalletView.as_view(), name='wallet'),
     path('api/wallet/bonus', BonusClaimView.as_view(), name='wallet-bonus'),
     path('api/wallet/transactions', TransactionListView.as_view(), name='wallet-transactions'),
