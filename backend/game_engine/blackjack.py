@@ -332,3 +332,14 @@ class BlackjackGame:
             },
             'shoe': {'remaining': self.shoe.remaining, 'reshuffled': self.reshuffled},
         }
+
+
+from .bots import (  # noqa: E402 - re-export bot APIs with the blackjack engine
+    BasicStrategy,
+    BasicStrategyBot,
+    BlackjackBot,
+    CardCounter,
+    HiLoBettingBot,
+    HiLoCounter,
+    TextbookPolicy,
+)
