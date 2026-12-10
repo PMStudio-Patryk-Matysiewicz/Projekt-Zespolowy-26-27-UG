@@ -1,0 +1,254 @@
+openapi: 3.0.3
+info:
+  title: ZeroRisk API - racing
+  version: 1.0.0
+  description: |
+    Contract for the horse race endpoints. This file covers opening a race and reading it
+    (SCRUM-111); betting and running a race (SCRUM-113) add their endpoints to it.
+    Once the views exist, the generated schema (`/api/schema/`) must match this file.
+
+    A player opens a race on demand. The server picks 6 to 8 active horses, the distance and
+    the track from a seed, draws the day form of every horse and calculates WIN and PLACE odds
+    with a Monte Carlo run of 1,000 simulations. Everything is stored with the race, so a refresh
+    shows the same field and the same odds. The seed is never sent: with it the winner could be
+    worked out in advance.
+
+    Every endpoint needs a logged-in session (`sessionid` cookie); every POST also needs
+    the `X-CSRFToken` header. A player sees only their own races.
+
+    Odds are decimal and include the stake: odds 3.5 on a stake of 100 pay back 350.
+servers:
+  - url: /
+security:
+  - cookieAuth: []
+tags:
+  - name: racing
+paths:
+  /api/racing/races:
+    post:
+      operationId: racing_races_create
+      summary: Open a new race with its odds
+      description: The request has no body. It takes about a second because of the odds simulation.
+      tags: [racing]
+      responses:
+        '201':
+          description: The new race in the `open` status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Race'
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '503':
+          description: There are fewer than 6 active horses, so no field can be made.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacingDetail'
+              example:
+                detail: Not enough active horses to start a race.
+  /api/racing/races/{id}:
+    get:
+      operationId: racing_races_retrieve
+      summary: Get one of the player's races
+      description: |
+        An open race has `trajectory: null` and `events: []`. After the race has been run they hold
+        the replay, and the entries have their final position and finish time.
+      tags: [racing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The race.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Race'
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          description: No such race, or it belongs to another player.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RacingDetail'
+              example:
+                detail: Not found.
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+  responses:
+    NotAuthenticated:
+      description: Not logged in, or the CSRF token is missing on a POST.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RacingDetail'
+  schemas:
+    Race:
+      type: object
+      required:
+        [id, status, distance, track_condition, created_at, finished_at, tick_seconds, entries, trajectory, events]
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+          enum: [open, finished]
+        distance:
+          type: integer
+          description: Metres. One of 1200, 1600, 2000, 2400.
+        track_condition:
+          $ref: '#/components/schemas/TrackCondition'
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        tick_seconds:
+          type: number
+          description: Seconds of race time between two trajectory frames (2), for the animation.
+        entries:
+          type: array
+          description: The starting field in lane order, lane 1 first.
+          items:
+            $ref: '#/components/schemas/RaceEntry'
+        trajectory:
+          type: array
+          nullable: true
+          description: |
+            Null until the race has been run. Then one frame per tick, from tick 1: the position in
+            metres of every horse, keyed by horse id. A horse that fell stays where it fell.
+          items:
+            $ref: '#/components/schemas/Frame'
+        events:
+          type: array
+          description: Empty until the race has been run. Sorted by tick.
+          items:
+            $ref: '#/components/schemas/RaceEvent'
+      example:
+        id: 12
+        status: open
+        distance: 1600
+        track_condition: wet
+        created_at: '2026-12-10T17:40:12.481Z'
+        finished_at: null
+        tick_seconds: 2.0
+        entries:
+          - id: 71
+            lane: 1
+            horse: {id: 4, name: Cień Północy, speed: 78, stamina: 86, consistency: 72, running_style: closer, preferred_track: muddy}
+            day_form: 1.034
+            win_odds: 6.43
+            place_odds: 2.1
+            status: running
+            final_position: null
+            finish_time: null
+        trajectory: null
+        events: []
+    RaceEntry:
+      type: object
+      required: [id, lane, horse, day_form, win_odds, place_odds, status, final_position, finish_time]
+      properties:
+        id:
+          type: integer
+        lane:
+          type: integer
+          minimum: 1
+        horse:
+          $ref: '#/components/schemas/Horse'
+        day_form:
+          type: number
+          description: Form on the day, 0.85 to 1.15. Above 1 the horse runs faster than usual. The odds already include it.
+        win_odds:
+          type: number
+          nullable: true
+          description: Odds for the horse to win, 1.01 to 100.
+        place_odds:
+          type: number
+          nullable: true
+          description: Odds for the horse to finish in the first three, 1.01 to 100.
+        status:
+          type: string
+          enum: [running, finished, dnf]
+        final_position:
+          type: integer
+          nullable: true
+          description: Set only for a horse that finished.
+        finish_time:
+          type: number
+          nullable: true
+          description: Seconds. Set only for a horse that finished.
+    Horse:
+      type: object
+      required: [id, name, speed, stamina, consistency, running_style, preferred_track]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        speed:
+          type: integer
+          minimum: 1
+          maximum: 100
+        stamina:
+          type: integer
+          minimum: 1
+          maximum: 100
+        consistency:
+          type: integer
+          minimum: 1
+          maximum: 100
+        running_style:
+          type: string
+          enum: [front_runner, closer, stalker]
+        preferred_track:
+          $ref: '#/components/schemas/TrackCondition'
+    TrackCondition:
+      type: string
+      enum: [dry, wet, muddy]
+    Frame:
+      type: object
+      required: [tick, positions]
+      properties:
+        tick:
+          type: integer
+          minimum: 1
+        positions:
+          type: object
+          description: Metres from the start, keyed by horse id (as a string).
+          additionalProperties:
+            type: number
+    RaceEvent:
+      type: object
+      required: [tick, entry, type, effect]
+      properties:
+        tick:
+          type: integer
+          description: Tick the event happened on; 0 is the start of the race.
+        entry:
+          type: integer
+          description: Id of the race entry (not of the horse) it happened to.
+        type:
+          type: string
+          enum: [stumble, burst, injury, fall, bad_start]
+        effect:
+          type: object
+          description: |
+            What it did, for example `{"speed_penalty": 0.2, "ticks": 2}` for a stumble
+            or `{"boost": 0.06, "ticks": 3}` for a burst. A fall has no effect fields.
+    RacingDetail:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string

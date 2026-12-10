@@ -203,5 +203,8 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Virtual-chip casino: accounts, wallet, games.',
     'VERSION': APP_VERSION,
     'SERVE_INCLUDE_SCHEMA': False,
-    'ENUM_NAME_OVERRIDES': {'HealthStateEnum': 'core.views.HEALTH_STATES'},
+    'ENUM_NAME_OVERRIDES': {
+        'HealthStateEnum': 'core.views.HEALTH_STATES',
+        'TrackConditionEnum': 'racing.models.TrackCondition',
+    },
 }
