@@ -1,6 +1,6 @@
 from enum import StrEnum
 
-from .blackjack import Action, Result
+from .blackjack import Action
 from .cards import Card, Rank
 
 
