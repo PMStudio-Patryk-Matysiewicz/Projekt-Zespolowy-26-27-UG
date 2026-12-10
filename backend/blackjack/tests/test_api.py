@@ -97,9 +97,7 @@ class OpenTableApiTests(BlackjackApiTestCase):
 
 class BetApiTests(BlackjackApiTestCase):
     def test_a_bet_takes_the_stake_and_deals_the_round(self):
-        self.open()
-
-        response = self.client.post(BET, {'amount': 100}, format='json')
+        response = self.deal(HIT_TO_21)
 
         self.assertEqual(response.status_code, 200)
         body = response.json()
