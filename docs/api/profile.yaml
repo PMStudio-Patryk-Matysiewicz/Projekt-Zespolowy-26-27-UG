@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: ZeroRisk API - profile
+  version: 1.0.0
+  description: |
+    Contract for the profile endpoints (SCRUM-130): reading the profile, changing the display
+    name and changing the password. The generated schema (`/api/schema/`) must match this file.
+
+    Every endpoint needs a logged-in session (`sessionid` cookie); PATCH and POST also need
+    the `X-CSRFToken` header.
+
+    The display name is what the ranking and the tables show. It can be empty, and the username
+    is shown instead. Names are unique ignoring case, and nobody can take another player's
+    username as a display name, so one player cannot pose as another.
+servers:
+  - url: /
+security:
+  - cookieAuth: []
+tags:
+  - name: auth
+paths:
+  /api/auth/profile:
+    get:
+      operationId: auth_profile_retrieve
+      summary: The player profile
+      tags: [auth]
+      responses:
+        '200':
+          description: The profile of the logged-in player.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+    patch:
+      operationId: auth_profile_partial_update
+      summary: Change the display name
+      description: |
+        Only `display_name` is read; the other profile fields cannot be changed. The value is trimmed
+        and repeated spaces become one. It needs 3 to 50 characters. An empty value clears the name.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name:
+                  type: string
+                  maxLength: 50
+            example:
+              display_name: Mistrz Ruletki
+      responses:
+        '200':
+          description: The profile with the new name.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          description: The name is too short or too long, or someone else already uses it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldErrors'
+              example:
+                display_name: [This display name is already taken.]
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+  /api/auth/password:
+    post:
+      operationId: auth_password_create
+      summary: Change the password
+      description: |
+        The new password must pass the same checks as at registration (length, not too common, not
+        only digits, not like the username) and differ from the current one. The player stays logged
+        in on this device.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '204':
+          description: The password was changed.
+        '400':
+          description: The current password is wrong, or the new one is refused. Nothing is changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldErrors'
+              example:
+                current_password: [The current password is wrong.]
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+  responses:
+    NotAuthenticated:
+      description: Not logged in, or the CSRF token is missing.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [detail]
+            properties:
+              detail:
+                type: string
+  schemas:
+    Profile:
+      type: object
+      required: [username, display_name, date_joined, balance]
+      properties:
+        username:
+          type: string
+        display_name:
+          type: string
+          description: Empty when the player has not chosen one.
+        date_joined:
+          type: string
+          format: date-time
+        balance:
+          type: integer
+          description: Chips in the wallet.
+      example:
+        username: gracz
+        display_name: Gracz Jeden
+        date_joined: '2026-11-03T18:12:44.120Z'
+        balance: 5500
+    PasswordChange:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+    FieldErrors:
+      type: object
+      description: Messages per request field.
+      additionalProperties:
+        type: array
+        items:
+          type: string

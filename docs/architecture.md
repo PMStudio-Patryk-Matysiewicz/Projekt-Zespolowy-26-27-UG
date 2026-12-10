@@ -771,6 +771,8 @@ Serwisy łączą `game_engine` z bazą i portfelem. Widoki DRF tylko walidują �
 
 Kontrakt endpointów blackjacka (ścieżki, ciała żądań, kody błędów, kształt stołu) jest w [docs/api/blackjack.yaml](api/blackjack.yaml). Widoki i ekrany budujemy według niego; zmiana kontraktu idzie przez PR.
 
+Kontrakt profilu gracza (odczyt, zmiana nazwy wyświetlanej i zmiana hasła) jest w [docs/api/profile.yaml](api/profile.yaml). Nazwa wyświetlana jest unikalna bez względu na wielkość liter (częściowy indeks w bazie, pusta nazwa jest dozwolona i wtedy ranking pokazuje login), a nikt nie może wziąć cudzego loginu jako nazwy, żeby nie podszywać się pod innego gracza w rankingu. Migracja `0002_unique_display_name` przed założeniem indeksu zmienia powtórzone nazwy: najstarsze konto zostaje przy swojej, pozostałym dopisuje się ich numer. Zmiana hasła wymaga starego hasła, a sesja gracza zostaje ważna.
+
 `BlackjackService` (`backend/blackjack/services.py`) ma na razie `open_table(user, seat)`, `place_bet(user, amount)` i `leave_table(user)`: gracz ma jeden otwarty stół, więc zamiast `session_id` wystarcza `user`, a boty (`bot_count`, `difficulty`) dojdą w SCRUM-96. Każda zmiana stołu blokuje wiersz `GAME_SESSION` przez `select_for_update()` do końca transakcji, a portfel zawsze po nim. Zakład i wypłata są w ledgerze z `game_round_id`; blackjack przy rozdaniu rozlicza rundę od razu.
 
 ```mermaid
