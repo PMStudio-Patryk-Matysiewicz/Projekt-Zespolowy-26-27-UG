@@ -26,3 +26,16 @@
   font-size: 0.8125rem;
   text-align: left;
 }
+
+.betting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (width <= 1100px) {
+  .betting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2,6 +2,7 @@ import { useMatches } from 'react-router'
 
 import { useAuth } from '../../auth/AuthContext'
 import { formatChips } from '../../format'
+import { useAnnouncedBalance } from '../../hooks/balanceEvents'
 import { useWallet, type WalletState } from '../../hooks/useWallet'
 import { CoinIcon, UserIcon } from '../icons'
 import styles from './TopBar.module.css'
@@ -29,7 +30,7 @@ function usePageHandle(): PageHandle | undefined {
 }
 
 export default function TopBar() {
-  const wallet = useWallet()
+  const wallet = useAnnouncedBalance(useWallet())
   const auth = useAuth()
   const page = usePageHandle()
   const name = auth.status === 'authenticated' ? auth.player.display_name || auth.player.username : undefined
