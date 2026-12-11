@@ -10,8 +10,15 @@ import HomePage from './pages/HomePage'
 import LobbyPage from './pages/LobbyPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
+import RacePage from './pages/RacePage'
+import RacingPage from './pages/RacingPage'
 import RegisterPage from './pages/RegisterPage'
 import WalletPage from './pages/WalletPage'
+
+const racingHandle: PageHandle = {
+  title: 'Wyścigi konne',
+  subtitle: 'Konie, warunki na torze i kursy z symulacji Monte Carlo',
+}
 
 // One list of routes for the app (createBrowserRouter) and tests (createMemoryRouter).
 export const routes: RouteObject[] = [
@@ -38,6 +45,15 @@ export const routes: RouteObject[] = [
                 path: 'portfel',
                 Component: WalletPage,
                 handle: { title: 'Portfel', subtitle: 'Saldo, bonus dzienny i historia transakcji' } satisfies PageHandle,
+              },
+              {
+                // Opens a new race and moves to its address; /:raceId shows one race after a refresh too.
+                path: 'gry/wyscigi',
+                handle: racingHandle,
+                children: [
+                  { index: true, Component: RacingPage },
+                  { path: ':raceId', Component: RacePage },
+                ],
               },
             ],
           },
