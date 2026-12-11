@@ -132,6 +132,18 @@
   font-weight: 600;
 }
 
+/* A seat a bot will take: solid, blue, still clickable (the bot moves to another free seat). */
+.bot .circle {
+  border: 2px solid rgb(96 165 250 / 70%);
+  background: rgb(96 165 250 / 14%);
+  color: #93c5fd;
+}
+
+.botLabel {
+  color: #93c5fd;
+  font-weight: 600;
+}
+
 .fieldset:disabled .seat {
   cursor: progress;
 }
@@ -141,7 +153,8 @@
     font-size: 0;
   }
 
-  .seatLabel .you {
+  .seatLabel .you,
+  .seatLabel .botLabel {
     display: block;
     font-size: 0.6875rem;
   }

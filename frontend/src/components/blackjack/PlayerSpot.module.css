@@ -122,6 +122,17 @@
   height: 14px;
 }
 
+/* A bot's spot: the same layout, a quieter name tag. */
+.botSpot .label {
+  border-color: rgb(238 243 240 / 20%);
+  color: rgb(238 243 240 / 80%);
+  font-weight: 500;
+}
+
+.botSpot .icon {
+  color: #93c5fd;
+}
+
 /* The total shows up once the hand's cards have landed (delay set in PlayerSpot). */
 .total {
   animation: total-in 0.25s ease-out both;

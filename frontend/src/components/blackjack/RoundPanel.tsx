@@ -1,31 +1,23 @@
-import type { BlackjackTable, HandView } from '../../api/blackjack'
-import { handTotal, playerHands, resultLabels } from '../../blackjack'
+import type { BlackjackTable } from '../../api/blackjack'
+import { botAt, handStatus, handTotal, seatHands, type HandStatus } from '../../blackjack'
 import { cardShort } from '../../cards'
-import { formatChips, formatSignedChips } from '../../format'
+import { formatChips } from '../../format'
 import styles from './RoundPanel.module.css'
 
-type Entry = { key: string; who: string; detail: string; status: string; tone: 'win' | 'loss' | 'turn' | 'muted' }
+type Entry = { key: string; who: string; detail: string } & HandStatus
 
 function cardsText(cards: (string | null)[]): string {
   return cards.map(cardShort).join(' + ')
 }
 
-// Where one of the player's hands stands now.
-function handStatus(table: BlackjackTable, hand: HandView, index: number): Pick<Entry, 'status' | 'tone'> {
-  if (table.phase === 'settled' && hand.result) {
-    const net = (hand.payout ?? 0) - hand.bet
-    return { status: net === 0 ? resultLabels[hand.result] : formatSignedChips(net), tone: net > 0 ? 'win' : net < 0 ? 'loss' : 'muted' }
-  }
-  if (hand.total > 21) return { status: 'fura', tone: 'loss' }
-  const myTurn = table.turn?.seat === String(table.seat)
-  if (myTurn && table.turn!.hand === index) return { status: 'Twój ruch', tone: 'turn' }
-  if (myTurn && index > table.turn!.hand) return { status: 'czeka', tone: 'muted' }
-  return { status: hand.doubled ? 'podwojona' : 'stoi', tone: 'muted' }
+// Who sits at a seat, for the lines of the panel.
+function seatName(table: BlackjackTable, seat: string): string {
+  return seat === String(table.seat) ? 'Ty' : (botAt(table, seat)?.name ?? `Miejsce ${seat}`)
 }
 
 function entries(table: BlackjackTable): Entry[] {
-  const hands = playerHands(table)
-  if (hands.length === 0) return []
+  const seats = table.seats.filter((seat) => seatHands(table, seat).length > 0)
+  if (seats.length === 0) return []
 
   const { cards, total } = table.dealer
   const dealer: Entry = {
@@ -36,18 +28,23 @@ function entries(table: BlackjackTable): Entry[] {
     tone: table.phase === 'settled' && total > 21 ? 'loss' : 'muted',
   }
 
-  const mine = hands.map((hand, index) => ({
-    key: `hand-${index}`,
-    who: hands.length > 1 ? `Ty · ręka ${index + 1}` : 'Ty',
-    detail: `${cardsText(hand.cards)} = ${handTotal(hand)} · stawka ${formatChips(hand.bet)}`,
-    ...handStatus(table, hand, index),
-  }))
+  // Everyone at the table in playing order: bots before the player, the player, bots after.
+  const hands = seats.flatMap((seat) => {
+    const list = seatHands(table, seat)
+    const name = seatName(table, seat)
+    return list.map((hand, index) => ({
+      key: `${seat}-${index}`,
+      who: list.length > 1 ? `${name} · ręka ${index + 1}` : name,
+      detail: `${cardsText(hand.cards)} = ${handTotal(hand)} · stawka ${formatChips(hand.bet)}`,
+      ...handStatus(table, seat, hand, index),
+    }))
+  })
 
-  return [dealer, ...mine]
+  return [dealer, ...hands]
 }
 
 // Right-hand panel: how the round goes ("Przebieg rundy") or how it ended ("Wyniki rundy"),
-// one line per hand. Bots will add their own lines here (separate task).
+// one line per hand: the dealer, then every seat in playing order (bots and the player).
 export default function RoundPanel({ table }: { table: BlackjackTable }) {
   const settled = table.phase === 'settled'
   const list = entries(table)
@@ -63,7 +60,10 @@ export default function RoundPanel({ table }: { table: BlackjackTable }) {
       ) : (
         <ul className={styles.list}>
           {list.map((entry) => (
-            <li key={entry.key} className={`${styles.entry} ${styles[entry.tone]}`}>
+            <li
+              key={entry.key}
+              className={`${styles.entry} ${styles[entry.tone]} ${entry.who.startsWith('Ty') ? styles.mine : ''}`}
+            >
               <span className={styles.who}>{entry.who}</span>
               <span className={styles.status}>{entry.status}</span>
               <span className={styles.detail}>{entry.detail}</span>

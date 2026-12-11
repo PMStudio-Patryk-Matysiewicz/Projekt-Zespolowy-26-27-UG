@@ -32,6 +32,54 @@
   background: var(--color-surface);
 }
 
+/* Steps 1–3 on the left: bots, their level, the seat. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.step + .step {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.stepTitle {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.stepNumber {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  background: rgb(61 220 132 / 16%);
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.stepHint {
+  margin: 0.25rem 0 0.85rem;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.stepTitle + :not(.stepHint) {
+  margin-top: 0.85rem;
+}
+
 .side {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,56 @@
-import type { BlackjackTable, HandResult, HandView } from './api/blackjack'
-import { SHOE_CARDS } from './api/blackjack'
-import { formatChips } from './format'
+import type { Bot, BlackjackTable, BotDifficulty, HandResult, HandView } from './api/blackjack'
+import { SEATS, SHOE_CARDS } from './api/blackjack'
+import { formatChips, formatSignedChips } from './format'
+
+// --- bots ----------------------------------------------------------------------------------
+
+export const botDifficulties: { id: BotDifficulty; label: string; description: string; tag: string }[] = [
+  {
+    id: 'easy',
+    label: 'EASY',
+    description: 'Podstawowa strategia i stała stawka. Nie liczą kart.',
+    tag: 'Stała stawka',
+  },
+  {
+    id: 'medium',
+    label: 'MEDIUM',
+    description: 'Podstawowa strategia, a stawka rośnie razem z true count (Hi-Lo).',
+    tag: 'Liczą karty',
+  },
+]
+
+export function difficultyLabel(difficulty: BotDifficulty): string {
+  return botDifficulties.find((d) => d.id === difficulty)?.label ?? difficulty.toUpperCase()
+}
+
+// "1 bot", "2 boty", "4 boty".
+export function botCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'bot' : 'boty'}`
+}
+
+// Seats the bots will take: the lowest free ones. Only a preview on the setup page;
+// once the table is open, the seats come from the server.
+export function botSeatsFor(playerSeat: number, count: number): number[] {
+  return SEATS.filter((seat) => seat !== playerSeat).slice(0, count)
+}
+
+export function tableBots(table: BlackjackTable): Bot[] {
+  return table.bots ?? []
+}
+
+export function botAt(table: BlackjackTable, seat: string): Bot | undefined {
+  return tableBots(table).find((bot) => bot.seat === seat)
+}
+
+// Hands of any seat in this round.
+export function seatHands(table: BlackjackTable, seat: string): HandView[] {
+  return table.hands[seat] ?? []
+}
+
+// How many minimum bets a stake is: MEDIUM bots raise it when the count is good ("Stawka ×3").
+export function betUnits(bet: number, minBet: number): number {
+  return minBet > 0 ? Math.round(bet / minBet) : 1
+}
 
 export const SETUP_PATH = '/gry/blackjack'
 export const TABLE_PATH = '/gry/blackjack/stol'
@@ -16,7 +66,7 @@ export function validateBet(amount: number, { min_bet, max_bet, balance }: Pick<
 
 // The player's hands in this round (two after a split).
 export function playerHands(table: BlackjackTable): HandView[] {
-  return table.hands[String(table.seat)] ?? []
+  return seatHands(table, String(table.seat))
 }
 
 // Bet of the last round without doubles, for "Powtórz" (bet the same again).
@@ -63,6 +113,32 @@ export function dealerOutcome(table: BlackjackTable): string | undefined {
   if (total > 21) return 'Krupier przekroczył 21'
   if (total === 21 && cards.length === 2) return 'Krupier ma blackjacka'
   return `Krupier ma ${total}`
+}
+
+export type HandStatus = { status: string; tone: 'win' | 'loss' | 'turn' | 'muted' }
+
+// Is this hand still to play in the current round? Seats play in the order of `seats`.
+function waiting(table: BlackjackTable, seat: string, index: number): boolean {
+  if (table.phase !== 'player_turns' || !table.turn) return false
+  const order = table.seats.indexOf(seat) - table.seats.indexOf(table.turn.seat)
+  return order > 0 || (order === 0 && index > table.turn.hand)
+}
+
+// Where one hand of any seat (the player's or a bot's) stands now.
+export function handStatus(table: BlackjackTable, seat: string, hand: HandView, index: number): HandStatus {
+  if (table.phase === 'settled' && hand.result) {
+    const net = (hand.payout ?? 0) - hand.bet
+    return {
+      status: net === 0 ? resultLabels[hand.result] : formatSignedChips(net),
+      tone: net > 0 ? 'win' : net < 0 ? 'loss' : 'muted',
+    }
+  }
+  if (hand.total > 21) return { status: 'fura', tone: 'loss' }
+  if (table.turn?.seat === seat && table.turn.hand === index) {
+    return { status: seat === String(table.seat) ? 'Twój ruch' : 'gra', tone: 'turn' }
+  }
+  if (waiting(table, seat, index)) return { status: 'czeka', tone: 'muted' }
+  return { status: hand.doubled ? 'podwojona' : 'stoi', tone: 'muted' }
 }
 
 // "twarda" (no ace counted as 11) or "miękka" (an ace counts as 11).
