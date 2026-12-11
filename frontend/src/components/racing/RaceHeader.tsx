@@ -7,12 +7,14 @@ import styles from './RaceHeader.module.css'
 
 type RaceHeaderProps = {
   race: Race
-  onNewRace: () => void
-  opening: boolean // a new race is being drawn
+  phase: 'betting' | 'live' | 'result'
+  onNewRace?: () => void // only while betting; the result has its own button
+  opening?: boolean // a new race is being drawn
 }
 
-// The race card: its number, distance, track and field size, and a button to draw a new race.
-export default function RaceHeader({ race, onNewRace, opening }: RaceHeaderProps) {
+// The race card: its number, distance, track and field size, where the race is (betting, live,
+// result) and, while betting, a button to draw a new race.
+export default function RaceHeader({ race, phase, onNewRace, opening = false }: RaceHeaderProps) {
   const facts: [string, string][] = [
     ['Dystans', formatDistance(race.distance)],
     ['Tor', trackLabels[race.track_condition]],
@@ -37,11 +39,15 @@ export default function RaceHeader({ race, onNewRace, opening }: RaceHeaderProps
         ))}
       </dl>
 
-      {race.status === 'open' ? <Badge tone="green">Wyścig otwarty</Badge> : <Badge>Wyścig zakończony</Badge>}
+      {phase === 'betting' && <Badge tone="green">Wyścig otwarty</Badge>}
+      {phase === 'live' && <Badge tone="red">Na żywo</Badge>}
+      {phase === 'result' && <Badge>Wyścig zakończony</Badge>}
 
-      <Button variant="secondary" onClick={onNewRace} disabled={opening}>
-        {opening ? 'Losowanie…' : 'Losuj nowy'}
-      </Button>
+      {onNewRace && (
+        <Button variant="secondary" onClick={onNewRace} disabled={opening}>
+          {opening ? 'Losowanie…' : 'Losuj nowy'}
+        </Button>
+      )}
     </section>
   )
 }

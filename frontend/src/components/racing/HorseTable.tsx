@@ -1,13 +1,23 @@
-import type { Race, RaceEntry } from '../../api/racing'
-import { formatForm, formatOdds, likesTrack, runningStyles, trackLabels } from '../../racing'
+import type { BetType, Race, RaceEntry } from '../../api/racing'
+import { betTypes, formatForm, formatOdds, likesTrack, oddsFor, runningStyles, trackLabels } from '../../racing'
 import Badge from '../ui/Badge'
 import styles from './HorseTable.module.css'
+import LaneChip from './LaneChip'
 
 const STATS = [
   { key: 'speed', short: 'S', label: 'Szybkość' },
   { key: 'stamina', short: 'W', label: 'Wytrzymałość' },
   { key: 'consistency', short: 'K', label: 'Regularność' },
 ] as const
+
+export type Pick = { entry: number; type: BetType }
+
+type HorseTableProps = {
+  race: Race
+  // While the race is open: the odds are buttons that put the horse on the bet slip.
+  picked?: Pick | null
+  onPick?: (pick: Pick) => void
+}
 
 function Stats({ entry }: { entry: RaceEntry }) {
   return (
@@ -37,15 +47,31 @@ function Stats({ entry }: { entry: RaceEntry }) {
   )
 }
 
-function result(entry: RaceEntry): string {
-  if (entry.status === 'dnf') return 'nie ukończył'
-  return entry.final_position ? `${entry.final_position}.` : '—'
-}
 
 // The field of a race in lane order: who runs, how good they are, how they feel today
 // and what the bookmaker (the Monte Carlo simulation) pays for them.
-export default function HorseTable({ race }: { race: Race }) {
-  const finished = race.status === 'finished'
+export default function HorseTable({ race, picked = null, onPick }: HorseTableProps) {
+  const pickable = race.status === 'open' && onPick !== undefined
+
+  function oddsCell(entry: RaceEntry, type: BetType) {
+    const odds = oddsFor(entry, type)
+    const className = `${styles.number} ${type === 'win' ? styles.odds : styles.place}`
+    if (!pickable || odds === null) return <td className={className}>{formatOdds(odds)}</td>
+    const selected = picked?.entry === entry.id && picked.type === type
+    return (
+      <td className={className}>
+        <button
+          type="button"
+          className={`${styles.pick} ${selected ? styles.picked : ''}`}
+          aria-pressed={selected}
+          aria-label={`${entry.horse.name}: ${betTypes[type].label.toLowerCase()}, kurs ${formatOdds(odds)}`}
+          onClick={() => onPick({ entry: entry.id, type })}
+        >
+          {formatOdds(odds)}
+        </button>
+      </td>
+    )
+  }
 
   return (
     <section className={styles.panel} aria-label="Konie w wyścigu">
@@ -65,11 +91,6 @@ export default function HorseTable({ race }: { race: Race }) {
               <th scope="col" className={styles.number}>
                 <abbr title="Kurs na miejsce w pierwszej trójce">Top 3</abbr>
               </th>
-              {finished && (
-                <th scope="col" className={styles.number}>
-                  Wynik
-                </th>
-              )}
             </tr>
           </thead>
           <tbody>
@@ -77,11 +98,9 @@ export default function HorseTable({ race }: { race: Race }) {
               const style = runningStyles[entry.horse.running_style]
               const likes = likesTrack(entry, race.track_condition)
               return (
-                <tr key={entry.id}>
+                <tr key={entry.id} className={picked?.entry === entry.id ? styles.current : undefined}>
                   <td>
-                    <span className={`${styles.lane} ${styles[`lane${entry.lane}`] ?? ''}`} aria-label={`Tor ${entry.lane}`}>
-                      {entry.lane}
-                    </span>
+                    <LaneChip lane={entry.lane} />
                   </td>
                   <th scope="row" className={styles.horse}>
                     <span className={styles.nameLine}>
@@ -103,9 +122,8 @@ export default function HorseTable({ race }: { race: Race }) {
                   <td className={`${styles.number} ${entry.day_form > 1 ? styles.good : ''}`}>
                     {formatForm(entry.day_form)}
                   </td>
-                  <td className={`${styles.number} ${styles.odds}`}>{formatOdds(entry.win_odds)}</td>
-                  <td className={`${styles.number} ${styles.place}`}>{formatOdds(entry.place_odds)}</td>
-                  {finished && <td className={styles.number}>{result(entry)}</td>}
+                  {oddsCell(entry, 'win')}
+                  {oddsCell(entry, 'place')}
                 </tr>
               )
             })}
@@ -116,6 +134,7 @@ export default function HorseTable({ race }: { race: Race }) {
       <p className={styles.legend}>
         S — szybkość, W — wytrzymałość, K — regularność. Forma powyżej 1,00 = koń biegnie dziś szybciej niż zwykle;
         kursy już ją uwzględniają. Kurs zawiera stawkę: 3.50 przy stawce 100 to wypłata 350.
+        {pickable && ' Kliknij kurs, aby dodać konia do kuponu.'}
       </p>
     </section>
   )

@@ -1,0 +1,252 @@
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.subtitle {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.hint {
+  margin: 0;
+  padding: 0.9rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border: 1px solid rgb(61 220 132 / 35%);
+  border-radius: 10px;
+  background: rgb(61 220 132 / 4%);
+}
+
+.horse {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.horseName {
+  flex: 1;
+  font-weight: 700;
+}
+
+.clear {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.clear:hover {
+  background: rgb(255 255 255 / 6%);
+  color: var(--color-text);
+}
+
+.types {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.type {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.type:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.typeOn {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.typeOdds {
+  color: var(--color-text);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.stakeLabel {
+  margin-top: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stakeRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stake {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 1rem;
+}
+
+.stake:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.stake[aria-invalid='true'] {
+  border-color: #e5574f;
+}
+
+.unit {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.quick {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.quickButton {
+  flex: 1;
+  padding: 0.3rem 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.quickButton:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.small {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+}
+
+.warn {
+  color: #f07a73;
+}
+
+.payout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0.25rem 0;
+  font-size: 0.8125rem;
+}
+
+.payout dd {
+  margin: 0;
+  color: var(--color-accent);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.error {
+  margin: 0;
+  color: #f07a73;
+  font-size: 0.75rem;
+}
+
+.placed {
+  padding-top: 0.25rem;
+}
+
+.bets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bet {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+}
+
+.betText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.betHorse {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.betPayout {
+  color: var(--color-accent);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.total span:last-child {
+  color: var(--color-text);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
