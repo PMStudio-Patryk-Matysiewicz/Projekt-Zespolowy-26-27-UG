@@ -19,7 +19,7 @@ export default function DifficultyPicker({ value, onChange }: DifficultyPickerPr
             <span className={styles.levelHead}>
               <input
                 type="radio"
-                name="bot_difficulty"
+                name="difficulty"
                 value={level.id}
                 checked={selected}
                 onChange={() => onChange(level.id)}
@@ -37,7 +37,7 @@ export default function DifficultyPicker({ value, onChange }: DifficultyPickerPr
 
       <label className={`${styles.level} ${styles.disabled}`}>
         <span className={styles.levelHead}>
-          <input type="radio" name="bot_difficulty" value="hard" disabled className={styles.levelRadio} />
+          <input type="radio" name="difficulty" value="hard" disabled className={styles.levelRadio} />
           <span className={styles.levelName}>HARD</span>
         </span>
         <span className={styles.levelText}>Uczą się grać (Q-learning) i liczą karty.</span>

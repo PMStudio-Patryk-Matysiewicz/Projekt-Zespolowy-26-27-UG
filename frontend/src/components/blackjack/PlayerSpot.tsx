@@ -14,7 +14,6 @@ type PlayerSpotProps = {
   label: string // "Ty · 12 450" or "Bot Ada · 1 840"
   bot?: string // the bot's name; missing = the player's own spot
   handStatuses?: string[] // a bot's hands during the round: "stoi", "czeka", "fura"…
-  pendingBet?: number // a stake chosen before the deal (bots in the betting phase)
   betBadge?: string // "Stawka ×3": a MEDIUM bot raising its stake on a good count
   discarding?: boolean // the round is over and its cards fly to the discard tray
   resultDelay?: number // ms before the result label shows up: together with the banner in the middle
@@ -48,7 +47,6 @@ export default function PlayerSpot({
   label,
   bot,
   handStatuses,
-  pendingBet,
   betBadge,
   discarding = false,
   resultDelay = 0,
@@ -66,7 +64,7 @@ export default function PlayerSpot({
         </Badge>
       )}
 
-      {hands.length > 0 ? (
+      {hands.length > 0 && (
         <div className={styles.hands}>
           {hands.map((hand, index) => (
             <div
@@ -115,8 +113,6 @@ export default function PlayerSpot({
             </div>
           ))}
         </div>
-      ) : (
-        pendingBet !== undefined && <BetStack amount={pendingBet} />
       )}
 
       <span className={styles.label}>

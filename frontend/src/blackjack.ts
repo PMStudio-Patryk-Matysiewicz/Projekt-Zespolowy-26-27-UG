@@ -1,4 +1,4 @@
-import type { Bot, BlackjackTable, BotDifficulty, HandResult, HandView } from './api/blackjack'
+import type { BlackjackTable, BotDifficulty, HandResult, HandView } from './api/blackjack'
 import { SEATS, SHOE_CARDS } from './api/blackjack'
 import { formatChips, formatSignedChips } from './format'
 
@@ -34,12 +34,37 @@ export function botSeatsFor(playerSeat: number, count: number): number[] {
   return SEATS.filter((seat) => seat !== playerSeat).slice(0, count)
 }
 
-export function tableBots(table: BlackjackTable): Bot[] {
-  return table.bots ?? []
+// A bot as the page shows it. The server only knows bots by seat; the page numbers them
+// from the left ("Bot 1", "Bot 2"…).
+export type Bot = {
+  seat: string // key in `seats` and `hands`
+  name: string
+  chips: number // chips outside the current bets
+  left: boolean // ran out of chips at the last settlement; only its last hand is still shown
 }
 
+// Seats of bots this round: the ones at the table and the ones that just left (their hand stays).
+function botSeats(table: BlackjackTable): string[] {
+  const seats = new Set(Object.keys(table.bots))
+  for (const seat of Object.keys(table.hands)) if (seat !== String(table.seat)) seats.add(seat)
+  return [...seats].sort((a, b) => Number(a) - Number(b))
+}
+
+function botsOf(table: BlackjackTable): Bot[] {
+  return botSeats(table).map((seat, index) => {
+    const atTable = table.bots[seat]
+    return { seat, name: `Bot ${index + 1}`, chips: atTable?.chips ?? 0, left: atTable === undefined }
+  })
+}
+
+// Bots still at the table, from the left.
+export function tableBots(table: BlackjackTable): Bot[] {
+  return botsOf(table).filter((bot) => !bot.left)
+}
+
+// The bot on a seat, also one that has just left.
 export function botAt(table: BlackjackTable, seat: string): Bot | undefined {
-  return tableBots(table).find((bot) => bot.seat === seat)
+  return botsOf(table).find((bot) => bot.seat === seat)
 }
 
 // Hands of any seat in this round.
