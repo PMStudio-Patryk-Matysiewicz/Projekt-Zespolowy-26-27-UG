@@ -1,0 +1,16 @@
+.chip {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.round {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 35%);
+}

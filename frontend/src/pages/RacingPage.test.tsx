@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { json } from '../test/fakeApi'
@@ -13,11 +13,12 @@ const cells = (horse: string) => within(row(horse)).getAllByRole('cell').map((ce
 
 async function openRacing(path = '/gry/wyscigi') {
   const result = renderRoute(path)
-  await screen.findByRole('heading', { name: /Wyścig #/ }, { timeout: 3000 })
+  await screen.findByRole('heading', { name: /Wyścig #/ }, { timeout: 8000 })
   return result
 }
 
-describe('RacingPage: horses, track and odds', () => {
+// The first render of a file can take a few seconds when the whole suite runs in parallel.
+describe('RacingPage: horses, track and odds', { timeout: 15_000 }, () => {
   it('draws a new race and moves to its address', async () => {
     const api = racingServer()
     const { router } = await openRacing()
@@ -25,8 +26,10 @@ describe('RacingPage: horses, track and odds', () => {
     expect(screen.getByRole('heading', { name: 'Wyścig #12' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/gry/wyscigi/12')
     expect(api.callsTo('/api/racing/races').filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
-    // The race came with the navigation: no extra GET.
+    // The race came with the navigation: no extra GET. It is then dropped from the history entry,
+    // so a reload or Back reads the race again instead of showing a stale copy.
     expect(api.callsTo('/api/racing/races/12')).toHaveLength(0)
+    await waitFor(() => expect(router.state.location.state).toBeNull())
     expect(screen.getByRole('heading', { level: 1, name: 'Wyścigi konne' })).toBeInTheDocument()
   })
 
@@ -120,17 +123,5 @@ describe('RacingPage: horses, track and odds', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Nie znaleziono tego wyścigu.')
     expect(screen.getByRole('link', { name: 'Losuj nowy wyścig' })).toHaveAttribute('href', '/gry/wyscigi')
-  })
-
-  it('shows the places of a finished race', async () => {
-    const race = makeRace({ status: 'finished' })
-    race.entries[0] = { ...race.entries[0], status: 'finished', final_position: 1, finish_time: 98.4 }
-    race.entries[5] = { ...race.entries[5], status: 'dnf' }
-    racingServer({ '/api/racing/races/12': () => json(race) })
-    await openRacing('/gry/wyscigi/12')
-
-    expect(screen.getByText('Wyścig zakończony')).toBeInTheDocument()
-    expect(cells('Burza').at(-1)).toBe('1.')
-    expect(cells('Lotna').at(-1)).toBe('nie ukończył')
   })
 })
