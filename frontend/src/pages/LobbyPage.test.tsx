@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { games } from '../games'
 import { fakeApi, json, type Handlers } from '../test/fakeApi'
 import { renderRoute } from '../test/renderRoute'
 
@@ -33,7 +34,7 @@ describe('LobbyPage', () => {
     expect(await within(screen.getByRole('banner')).findByText('—')).toBeInTheDocument()
   })
 
-  it('shows three game cards marked as coming soon', async () => {
+  it('shows three game cards: the playable ones link to their game, the others are coming soon', async () => {
     await openLobby()
 
     const cards = screen.getAllByRole('article')
@@ -42,10 +43,17 @@ describe('LobbyPage', () => {
       'Makao',
       'Wyścigi konne',
     ])
-    for (const card of cards) {
-      expect(within(card).getByText('Wkrótce')).toBeInTheDocument()
-      expect(within(card).queryByRole('link', { name: 'Graj' })).not.toBeInTheDocument()
-    }
+    // Which games can be played comes from games.ts, so each game's branch only flips its own flag.
+    games.forEach((game, index) => {
+      const card = cards[index]
+      if (game.available) {
+        expect(within(card).getByRole('link', { name: 'Graj' })).toHaveAttribute('href', game.path)
+        expect(within(card).queryByText('Wkrótce')).not.toBeInTheDocument()
+      } else {
+        expect(within(card).getByText('Wkrótce')).toBeInTheDocument()
+        expect(within(card).queryByRole('link', { name: 'Graj' })).not.toBeInTheDocument()
+      }
+    })
   })
 
   it('links the sidebar to wallet, history, profile and ranking', async () => {

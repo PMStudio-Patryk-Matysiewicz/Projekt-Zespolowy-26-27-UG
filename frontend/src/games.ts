@@ -24,7 +24,7 @@ export const games: Game[] = [
       { label: '3:2', tone: 'gold' },
     ],
     meta: 'Min. stawka 10',
-    available: false,
+    available: true,
   },
   {
     id: 'makao',

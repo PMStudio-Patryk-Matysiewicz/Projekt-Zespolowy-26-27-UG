@@ -21,7 +21,7 @@ export default function GameCard({ game }: { game: Game }) {
         <div className={styles.footer}>
           <span className={styles.meta}>{game.meta}</span>
           {game.available ? (
-            <Button to={game.path} size="small">
+            <Button to={game.path}>
               Graj
             </Button>
           ) : (
