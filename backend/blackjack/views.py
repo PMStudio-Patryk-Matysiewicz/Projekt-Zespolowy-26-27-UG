@@ -15,6 +15,7 @@ from .serializers import (
 )
 from .services import (
     InvalidBet,
+    InvalidBots,
     InvalidMove,
     NoOpenTable,
     RoundInProgress,
@@ -51,17 +52,24 @@ class BlackjackTableView(APIView):
 
     @extend_schema(
         operation_id='blackjack_table_open',
-        summary='Open a table at a seat from 1 to 5',
+        summary='Open a table at a seat from 1 to 5, with 0–4 bots',
+        description=(
+            'The bots take the lowest free seats and play automatically in seat order; EASY bots bet flat, '
+            'MEDIUM bots size the bet from the Hi-Lo true count.'
+        ),
         request=OpenTableSerializer,
         responses={201: BlackjackTableSerializer, 409: DetailSerializer},
     )
     def post(self, request):
         serializer = OpenTableSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
         try:
-            open_table(request.user, serializer.validated_data['seat'])
+            open_table(request.user, data['seat'], data['bot_count'], data['difficulty'])
         except TableAlreadyOpen:
             return Response({'detail': 'A blackjack table is already open.'}, status=status.HTTP_409_CONFLICT)
+        except InvalidBots as error:
+            raise serializers.ValidationError({'bot_count': [str(error)]}) from error
         return table_response(request.user, status.HTTP_201_CREATED)
 
 
