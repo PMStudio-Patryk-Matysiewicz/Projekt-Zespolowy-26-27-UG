@@ -70,7 +70,7 @@ export function laneColors(lane: number): { background: string; color: string } 
 // ---- Bets ----
 
 export const betTypes: Record<BetType, { label: string; short: string; hint: string }> = {
-  win: { label: 'Zwycięstwo', short: 'Win', hint: 'koń musi wygrać wyścig' },
+  win: { label: 'Zwycięstwo', short: 'Wygrana', hint: 'koń musi wygrać wyścig' },
   place: { label: 'Miejsce (top 3)', short: 'Top 3', hint: 'koń musi skończyć w pierwszej trójce' },
 }
 

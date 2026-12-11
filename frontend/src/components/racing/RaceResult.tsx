@@ -103,7 +103,7 @@ export default function RaceResult({ race, onReplay, onNewRace, opening }: RaceR
                     Czas
                   </th>
                   <th scope="col" className={styles.number}>
-                    Kurs win
+                    Kurs na wygraną
                   </th>
                   <th scope="col">Zdarzenia</th>
                 </tr>

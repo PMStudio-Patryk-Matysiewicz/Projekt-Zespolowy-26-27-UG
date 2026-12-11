@@ -86,7 +86,7 @@ export default function HorseTable({ race, picked = null, onPick }: HorseTablePr
                 <abbr title="Forma dnia: powyżej 1 koń biegnie dziś szybciej niż zwykle">Forma</abbr>
               </th>
               <th scope="col" className={styles.number}>
-                <abbr title="Kurs na zwycięstwo">Win</abbr>
+                <abbr title="Kurs na zwycięstwo">Wygrana</abbr>
               </th>
               <th scope="col" className={styles.number}>
                 <abbr title="Kurs na miejsce w pierwszej trójce">Top 3</abbr>

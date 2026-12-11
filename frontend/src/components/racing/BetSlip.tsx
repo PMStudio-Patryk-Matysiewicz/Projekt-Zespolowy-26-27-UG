@@ -59,7 +59,7 @@ export default function BetSlip({ race, balance, picked, onPick, onPlaced, onRun
       </h3>
 
       {!entry || !picked ? (
-        <p className={styles.hint}>Kliknij kurs Win lub Top 3 w tabeli, aby dodać konia do kuponu.</p>
+        <p className={styles.hint}>Kliknij kurs Wygrana lub Top 3 w tabeli, aby dodać konia do kuponu.</p>
       ) : (
         <form className={styles.form} onSubmit={submit} aria-label="Nowy zakład">
           <div className={styles.horse}>

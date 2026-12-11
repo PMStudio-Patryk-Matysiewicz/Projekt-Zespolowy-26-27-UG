@@ -33,7 +33,7 @@ describe('Horse race: bet slip', { timeout: 15_000 }, () => {
     racingServer()
     await openRace()
 
-    expect(within(slip()).getByText(/Kliknij kurs Win lub Top 3/)).toBeInTheDocument()
+    expect(within(slip()).getByText(/Kliknij kurs Wygrana lub Top 3/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Burza: zwycięstwo, kurs 3.40' }))
 
     expect(screen.getByRole('button', { name: 'Burza: zwycięstwo, kurs 3.40' })).toHaveAttribute('aria-pressed', 'true')
@@ -72,7 +72,7 @@ describe('Horse race: bet slip', { timeout: 15_000 }, () => {
     expect(plain(placed.textContent)).toContain('390')
     expect(balance()).toContain('12 250')
     // The slip is empty again, ready for the next bet.
-    expect(within(slip()).getByText(/Kliknij kurs Win lub Top 3/)).toBeInTheDocument()
+    expect(within(slip()).getByText(/Kliknij kurs Wygrana lub Top 3/)).toBeInTheDocument()
   })
 
   it('checks the stake before sending it', async () => {
@@ -123,7 +123,6 @@ describe('Horse race: run, replay and result', { timeout: 15_000 }, () => {
     expect(await screen.findByText('Na żywo')).toBeInTheDocument()
     expect(posts(api, '/api/racing/races/12/run')).toHaveLength(1)
     expect(screen.getByRole('heading', { name: 'Kolejność na żywo' })).toBeInTheDocument()
-    expect(screen.getByText('Wynik jest już znany')).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Postęp wyścigu' })).toHaveAttribute('aria-valuemax', '50')
     expect(screen.getByRole('button', { name: '×2' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('button', { name: '×4' }))

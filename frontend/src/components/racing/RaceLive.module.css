@@ -380,20 +380,3 @@
   color: var(--color-text);
 }
 
-.known {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0.75rem;
-  border: 1px solid rgb(91 156 245 / 30%);
-  border-radius: 10px;
-  background: rgb(91 156 245 / 8%);
-  color: var(--color-muted);
-  font-size: 0.6875rem;
-}
-
-.known strong {
-  color: #8ab8f8;
-  font-size: 0.75rem;
-}
