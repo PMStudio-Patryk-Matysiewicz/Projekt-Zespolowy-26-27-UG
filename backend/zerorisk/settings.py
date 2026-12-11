@@ -208,5 +208,6 @@ SPECTACULAR_SETTINGS = {
         'TrackConditionEnum': 'racing.models.TrackCondition',
         'RacingBetStatusEnum': 'racing.models.Bet.Status',
         'RacingBetTypeEnum': 'racing.models.Bet.Type',
+        'BotDifficultyEnum': 'blackjack.services.BOT_DIFFICULTIES',
     },
 }

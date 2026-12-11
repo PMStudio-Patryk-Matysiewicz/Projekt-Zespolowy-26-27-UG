@@ -8,8 +8,12 @@ info:
     Once the views exist, the generated schema (`/api/schema/`) must match this file.
 
     A player has at most one open table. Its state lives in `GameSession.state` (JSONB),
-    so `GET /api/blackjack/table` restores the table after a page refresh. Until bots
-    arrive (SCRUM-96) the player sits alone and `seats` holds only the player's seat.
+    so `GET /api/blackjack/table` restores the table after a page refresh.
+
+    Bots (SCRUM-96): when opening a table the player picks 0–4 bots and their difficulty.
+    The bots take the lowest free seats; `seats` and `hands` include them, and they play
+    automatically in seat order before and after the player. Their chips live only in the
+    table state (`bots`); a bot that cannot cover the minimum bet leaves the table.
 
     Every endpoint needs a logged-in session (`sessionid` cookie); every POST also needs
     the `X-CSRFToken` header. Amounts are whole chips.
@@ -201,6 +205,13 @@ components:
           type: integer
           minimum: 1
           maximum: 5
+        bot_count:
+          type: integer
+          minimum: 0
+          maximum: 4
+          default: 0
+        difficulty:
+          $ref: '#/components/schemas/BotDifficulty'
     BetRequest:
       type: object
       required: [amount]
@@ -226,6 +237,18 @@ components:
     HandResult:
       type: string
       enum: [win, loss, push, blackjack]
+    BotDifficulty:
+      type: string
+      enum: [easy, medium]
+      default: easy
+      description: EASY bets flat, MEDIUM sizes the bet from the Hi-Lo true count; both play basic strategy.
+    Bot:
+      type: object
+      required: [chips]
+      properties:
+        chips:
+          type: integer
+          description: The bot's chips outside the current bets (1000 at the start).
     CardCode:
       type: string
       pattern: '^(A|[2-9]|10|J|Q|K)[CDHS]$'
@@ -293,7 +316,7 @@ components:
           description: The shoe passed the cut card (~75%) and was reshuffled before this round.
     BlackjackTable:
       type: object
-      required: [id, seat, min_bet, max_bet, balance, phase, round_no, seats, turn, actions, dealer, hands, shoe]
+      required: [id, seat, min_bet, max_bet, balance, bot_difficulty, bots, phase, round_no, seats, turn, actions, dealer, hands, shoe]
       properties:
         id:
           type: integer
@@ -312,6 +335,16 @@ components:
         balance:
           type: integer
           description: Wallet balance after the last action, so the page needs no extra request.
+        bot_difficulty:
+          allOf:
+            - $ref: '#/components/schemas/BotDifficulty'
+          nullable: true
+          description: '`null` at a table without bots.'
+        bots:
+          type: object
+          description: Bots still at the table, by seat.
+          additionalProperties:
+            $ref: '#/components/schemas/Bot'
         phase:
           $ref: '#/components/schemas/Phase'
         round_no:
@@ -348,16 +381,21 @@ components:
         min_bet: 10
         max_bet: 1000
         balance: 4900
+        bot_difficulty: easy
+        bots:
+          '4': {chips: 990}
         phase: player_turns
         round_no: 1
-        seats: ['3']
+        seats: ['3', '4']
         turn: {seat: '3', hand: 0}
         actions: [hit, stand, double]
         dealer: {cards: ['KS', null], total: 10}
         hands:
           '3':
             - {cards: ['9H', '7C'], total: 16, soft: false, bet: 100, doubled: false, result: null, payout: null}
-        shoe: {remaining: 308, reshuffled: false}
+          '4':
+            - {cards: ['QD', '5S'], total: 15, soft: false, bet: 10, doubled: false, result: null, payout: null}
+        shoe: {remaining: 306, reshuffled: false}
     Detail:
       type: object
       required: [detail]

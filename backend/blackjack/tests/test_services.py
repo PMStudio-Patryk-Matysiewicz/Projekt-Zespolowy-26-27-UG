@@ -31,7 +31,7 @@ BOTH_BLACKJACK = ['AH', 'AS', 'KC', 'KD']
 
 TABLE_KEYS = {
     'id', 'seat', 'min_bet', 'max_bet', 'balance', 'phase', 'round_no',
-    'seats', 'turn', 'actions', 'dealer', 'hands', 'shoe',
+    'seats', 'turn', 'actions', 'dealer', 'hands', 'shoe', 'bots', 'bot_difficulty',
 }
 
 
@@ -46,7 +46,7 @@ def stack_shoe(session, cards):
     session.refresh_from_db()
     game = BlackjackGame.from_dict(session.state)
     game.shoe = Shoe.from_cards(cards + ['2C'] * 100)
-    session.state = game.to_dict()
+    session.state = {**session.state, **game.to_dict()}
     session.save(update_fields=['state'])
 
 
