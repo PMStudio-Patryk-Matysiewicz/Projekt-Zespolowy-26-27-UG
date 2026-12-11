@@ -26,8 +26,8 @@ import styles from './TableFelt.module.css'
 
 function statusText(table: BlackjackTable): string {
   if (table.phase === 'betting') {
-    const botsBet = tableBots(table).some((bot) => bot.bet !== null)
-    return botsBet ? 'Postaw zakład — boty już postawiły' : 'Postaw zakład, aby rozdać karty'
+    // Bots choose their stakes when the player bets; their bets appear with the deal.
+    return tableBots(table).length > 0 ? 'Postaw zakład — boty zagrają razem z Tobą' : 'Postaw zakład, aby rozdać karty'
   }
   if (table.turn?.seat === String(table.seat)) return 'Twój ruch'
   const bot = table.turn ? botAt(table, table.turn.seat) : undefined
@@ -182,9 +182,8 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
                       ? hands.map((hand, index) => handStatus(shown, key, hand, index).status)
                       : undefined
                   }
-                  pendingBet={shown.phase === 'betting' && bot.bet !== null ? bot.bet : undefined}
-                  betBadge={betBadge(shown, shown.phase === 'betting' ? (bot.bet ?? undefined) : baseBet)}
-                  label={`${bot.name} · ${formatChips(botAt(labels, key)?.chips ?? bot.chips)}`}
+                  betBadge={betBadge(shown, baseBet)}
+                  label={bot.left ? `${bot.name} · odszedł` : `${bot.name} · ${formatChips(botAt(labels, key)?.chips ?? bot.chips)}`}
                   discarding={clearing}
                   resultDelay={resultDelay(dealerCards.length)}
                 />

@@ -47,7 +47,7 @@ export default function BlackjackSetupPage() {
     setError(undefined)
     setSubmitting(true)
     try {
-      await openTable({ seat, bot_count: botCount, bot_difficulty: difficulty })
+      await openTable({ seat, bot_count: botCount, difficulty })
       navigate(TABLE_PATH)
     } catch (err) {
       // 409 = a table is already open (e.g. in another tab): go to it.
@@ -55,8 +55,8 @@ export default function BlackjackSetupPage() {
         navigate(TABLE_PATH)
         return
       }
-      const { fields, form } = toFormErrors(err, ['seat', 'bot_count', 'bot_difficulty'])
-      setError(fields.seat ?? fields.bot_count ?? fields.bot_difficulty ?? form)
+      const { fields, form } = toFormErrors(err, ['seat', 'bot_count', 'difficulty'])
+      setError(fields.seat ?? fields.bot_count ?? fields.difficulty ?? form)
       setSubmitting(false)
     }
   }

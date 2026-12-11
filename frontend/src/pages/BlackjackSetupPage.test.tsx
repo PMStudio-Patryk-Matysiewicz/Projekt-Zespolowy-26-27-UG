@@ -34,7 +34,7 @@ describe('BlackjackSetupPage', () => {
     expect(await screen.findByText('Miejsce 5', { selector: 'li span' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/gry/blackjack/stol')
     const [, init] = api.callsTo('/api/blackjack/table').find(([, init]) => init?.method === 'POST')!
-    expect(JSON.parse(String(init!.body))).toEqual({ seat: 5, bot_count: 3, bot_difficulty: 'medium' })
+    expect(JSON.parse(String(init!.body))).toEqual({ seat: 5, bot_count: 3, difficulty: 'medium' })
     expect(api.server.table?.seat).toBe(5)
   })
 
