@@ -16,6 +16,12 @@ class User(AbstractUser):
                 name='accounts_user_email_ci_unique',
                 violation_error_message='A user with that e-mail address already exists.',
             ),
+            models.UniqueConstraint(
+                Lower('display_name'),
+                condition=~models.Q(display_name=''),
+                name='accounts_user_display_name_ci_unique',
+                violation_error_message='This display name is already taken.',
+            ),
         ]
 
     def __str__(self):

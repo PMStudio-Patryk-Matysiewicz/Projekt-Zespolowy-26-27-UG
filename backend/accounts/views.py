@@ -1,4 +1,4 @@
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
@@ -8,7 +8,13 @@ from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import LoginSerializer, PlayerSerializer, RegisterSerializer
+from .serializers import (
+    LoginSerializer,
+    PasswordChangeSerializer,
+    PlayerSerializer,
+    ProfileSerializer,
+    RegisterSerializer,
+)
 
 
 class IsAnonymous(BasePermission):
@@ -89,3 +95,51 @@ class MeView(generics.RetrieveAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+@extend_schema(tags=['auth'])
+class ProfileView(generics.RetrieveUpdateAPIView):
+    serializer_class = ProfileSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ['get', 'patch', 'head', 'options']
+
+    def get_object(self):
+        return self.request.user
+
+    @extend_schema(summary='The player profile', responses={200: ProfileSerializer})
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    @extend_schema(
+        summary='Change the display name',
+        description=(
+            'Only `display_name` can be changed. It is trimmed, needs 3 to 50 characters and must be used by '
+            'nobody else, as a display name or as a username, ignoring case. An empty value clears it, and '
+            'the ranking then shows the username.'
+        ),
+        responses={200: ProfileSerializer},
+    )
+    def patch(self, request, *args, **kwargs):
+        return super().patch(request, *args, **kwargs)
+
+
+@extend_schema(
+    tags=['auth'],
+    summary='Change the password',
+    description=(
+        'Needs the current password. The new one must pass the same checks as at registration and differ '
+        'from the current one. The player stays logged in on this device.'
+    ),
+    request=PasswordChangeSerializer,
+    responses={204: None},
+)
+class PasswordChangeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = PasswordChangeSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data['new_password'])
+        request.user.save(update_fields=['password'])
+        update_session_auth_hash(request, request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)

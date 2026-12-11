@@ -192,7 +192,7 @@ flowchart LR
 | Bot AI | Aktor drugorzędny (systemowy): gracze przy stole blackjacka, przeciwnicy w makao (poza v1.0). Krupier nie jest botem – jego ruchy wynikają z zasad. |
 | Administrator | Zarządza danymi przez panel Django Admin: użytkownicy, konie, wyścigi (z polami startowymi), zdarzenia i zakłady. Parametry gry (pula startowa, bonus, limity stawek, liczba żetonów botów) są w v1.0 stałymi w kodzie serwisów, a ich edycja z panelu jest **poza zakresem v1.0 / praca na przyszłość**. |
 
-W v1.0 każdy przypadek użycia poza makao, treningiem liczenia i konfiguracją parametrów ma endpoint API (sekcja 5). „Zarządzaj profilem” to w v1.0 odczyt danych konta (`GET /api/auth/me`); zmiana nazwy wyświetlanej i hasła jest **poza zakresem v1.0 / praca na przyszłość**. Które przypadki mają już ekran we frontendzie, opisuje sekcja 6.
+W v1.0 każdy przypadek użycia poza makao, treningiem liczenia i konfiguracją parametrów ma endpoint API (sekcja 5). „Zarządzaj profilem” to w v1.0 odczyt i zmiana danych konta (`GET`, `PATCH /api/auth/profile`: nazwa wyświetlana) oraz zmiana hasła (`POST /api/auth/password`). Które przypadki mają już ekran we frontendzie, opisuje sekcja 6.
 
 ---
 
@@ -224,7 +224,7 @@ erDiagram
         varchar username UK
         varchar email UK "unikalny bez względu na wielkość liter"
         varchar password "hash"
-        varchar display_name "może być pusty"
+        varchar display_name "pusty lub unikalny bez względu na wielkość liter"
         timestamptz date_joined
         timestamptz last_login
         boolean is_active
@@ -805,6 +805,8 @@ Kontrakt endpointów blackjacka (ścieżki, ciała żądań, kody błędów, ksz
 
 Kontrakt endpointów wyścigów (otwarcie wyścigu z kursami, odczyt, zakłady i uruchomienie) jest w [docs/api/racing.yaml](api/racing.yaml). `RacingService` (`backend/racing/services.py`) ma `create_race(user)`, `place_bet(...)` i `run_race(...)`. Seed, dystans, tor, stawka 6 do 8 koni, forma dnia i kursy Monte Carlo (1000 symulacji) wynikają z seeda i są zapisywane razem z wyścigiem. Seed nie jest wysyłany do klienta, bo z nim dałoby się policzyć zwycięzcę.
 
+Kontrakt profilu gracza (odczyt, zmiana nazwy wyświetlanej i zmiana hasła) jest w [docs/api/profile.yaml](api/profile.yaml). Nazwa wyświetlana jest unikalna bez względu na wielkość liter (częściowy indeks w bazie, pusta nazwa jest dozwolona i wtedy ranking pokazuje login), a nikt nie może wziąć cudzego loginu jako nazwy, żeby nie podszywać się pod innego gracza w rankingu. Migracja `0002_unique_display_name` przed założeniem indeksu zmienia powtórzone nazwy: najstarsze konto zostaje przy swojej, pozostałym dopisuje się ich numer. Zmiana hasła wymaga starego hasła, a sesja gracza zostaje ważna.
+
 Zakład WIN lub PLACE (10 do 1000 żetonów, nie więcej niż saldo) powstaje razem z wpisem `bet` w ledgerze w jednej transakcji, więc odrzucone obciążenie nie zostawia zakładu. Kurs zostaje przy zakładzie z chwili jego złożenia. `run_race` blokuje wiersz `RACE` przez `select_for_update()`, a portfel dopiero po nim (ta sama kolejność co w blackjacku). Symulacja biegnie z zapisanego seeda i kolejności torów, wynik, zdarzenia i trajektoria są zapisywane, a wygrane wypłacane wpisem `win` z `bet_id` w tej samej transakcji. Wyścig po biegu ma status `finished`, więc drugie uruchomienie dostaje 409 i nic nie wypłaca. Wypłata to stawka razy kurs zaokrąglona w dół do pełnych żetonów, a koń, który nie ukończył biegu, przegrywa zakłady WIN i PLACE.
 
 `BlackjackService` (`backend/blackjack/services.py`) ma `open_table(user, seat, bot_count, difficulty)`, `get_table(user)`, `place_bet(user, amount)`, `play_action(user, action, hand_index)`, `leave_table(user)` i `table_view(session)`. Gracz ma jeden otwarty stół, więc zamiast `session_id` wystarcza `user`. Każda zmiana stołu blokuje wiersz `GAME_SESSION` przez `select_for_update()` do końca transakcji, a portfel zawsze po nim. Zakład, double, split i wypłata są w ledgerze z `game_round_id` (`bet`, a wypłata jako `win` albo `refund` przy remisie); runda jest rozliczana w tym samym żądaniu, w którym się kończy. Gdy coś się nie uda (niedozwolony ruch, za mało żetonów), nic nie jest zapisywane.
@@ -892,6 +894,8 @@ Wszystkie endpointy zwracają JSON. Uwierzytelnianie to sesja Django (ciasteczko
 | `POST /api/auth/login` | `accounts` | publiczny | logowanie loginem lub e-mailem |
 | `POST /api/auth/logout` | `accounts` | publiczny | wylogowanie |
 | `GET /api/auth/me` | `accounts` | gracz | dane zalogowanego gracza |
+| `GET`, `PATCH /api/auth/profile` | `accounts` | gracz | profil: login, nazwa wyświetlana, data dołączenia, saldo; zmiana nazwy wyświetlanej (unikalna bez względu na wielkość liter) |
+| `POST /api/auth/password` | `accounts` | gracz | zmiana hasła (wymaga starego hasła), sesja gracza zostaje ważna |
 | `GET /api/wallet` | `wallet` | gracz | saldo, wynik z 7 dni, stan bonusu |
 | `GET`, `POST /api/wallet/bonus` | `wallet` | gracz | stan bonusu dziennego / odebranie bonusu (409, gdy już odebrany) |
 | `GET /api/wallet/transactions` | `wallet` | gracz | historia transakcji od najnowszych; filtr `type`, `days` (1–90, wtedy bez stronicowania) |
