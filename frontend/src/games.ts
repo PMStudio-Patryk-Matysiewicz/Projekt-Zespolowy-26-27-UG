@@ -47,7 +47,7 @@ export const games: Game[] = [
       { label: '5 typów zakładów', tone: 'blue' },
       { label: 'Na żądanie', tone: 'green' },
     ],
-    meta: '8 koni w biegu',
-    available: false,
+    meta: '6–8 koni w biegu',
+    available: true,
   },
 ]

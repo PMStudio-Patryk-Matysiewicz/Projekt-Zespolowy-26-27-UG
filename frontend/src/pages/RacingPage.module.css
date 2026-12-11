@@ -1,0 +1,28 @@
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.error {
+  margin: 0;
+  color: #f07a73;
+}
+
+.banner {
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgb(229 87 79 / 45%);
+  border-radius: 8px;
+  background: rgb(229 87 79 / 10%);
+  font-size: 0.8125rem;
+  text-align: left;
+}

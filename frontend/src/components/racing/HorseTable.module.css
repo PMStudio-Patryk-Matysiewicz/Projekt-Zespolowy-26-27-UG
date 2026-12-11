@@ -1,0 +1,207 @@
+.panel {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.table thead th {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.table abbr {
+  text-decoration: none;
+}
+
+.table td,
+.table tbody th {
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td,
+.table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: rgb(255 255 255 / 2%);
+}
+
+.number {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th.number {
+  text-align: right;
+}
+
+/* Saddle cloth: each lane has its own colour, like at a real racecourse. */
+.lane {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 6px;
+  background: #3a4541;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.lane1 {
+  background: #2fc574;
+  color: #06210f;
+}
+
+.lane2 {
+  background: #e3b341;
+  color: #2b1f00;
+}
+
+.lane3 {
+  background: #4d8ef0;
+}
+
+.lane4 {
+  background: #e5574f;
+}
+
+.lane5 {
+  background: #f1f1f1;
+  color: #111;
+}
+
+.lane6 {
+  background: #7d8a85;
+}
+
+.lane7 {
+  background: #b3263a;
+}
+
+.lane8 {
+  background: #1f5b3f;
+}
+
+.horse {
+  font-weight: 400;
+  text-align: left;
+}
+
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.track {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+}
+
+.likes {
+  color: var(--color-accent);
+}
+
+/* S / W / K bars */
+.stats {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: 0.8rem 1fr 1.6rem;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.625rem;
+}
+
+.statShort {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.speed .fill {
+  background: var(--color-accent);
+}
+
+.stamina .fill {
+  background: #9aa6a1;
+}
+
+.consistency .fill {
+  background: #4d8ef0;
+}
+
+.statValue {
+  color: var(--color-muted);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  text-align: right;
+}
+
+.good {
+  color: var(--color-accent);
+}
+
+.odds {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.place {
+  color: var(--color-muted);
+}
+
+.legend {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+}
