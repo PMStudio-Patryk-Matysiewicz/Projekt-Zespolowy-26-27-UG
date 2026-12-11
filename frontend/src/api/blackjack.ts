@@ -1,8 +1,19 @@
 import { api } from './client'
 
 // Contract: docs/api/blackjack.yaml. The table is BlackjackGame.view_for(<player's seat>)
-// plus a few fields of GAME_SESSION. Bots come in a separate task; until then the player
-// sits alone, and `seats` holds only the player's seat.
+// plus a few fields of GAME_SESSION.
+//
+// BOTS (SCRUM-99), ASSUMED CONTRACT: the backend does not seat bots yet, so this extends the
+// contract without breaking it. A table without `bots` is a table where the player sits alone.
+// - POST /api/blackjack/table takes { seat, bot_count: 1–4, bot_difficulty: 'easy' | 'medium' };
+//   the bots take free seats (the page shows them on the lowest free ones until the table answers).
+// - The table has `bot_difficulty` and `bots`: the bots still at the table. Their seats are in
+//   `seats` and their hands in `hands`, like the player's.
+// - Bots act on the server, in seat order: the answer to the bet already has the moves of the bots
+//   before the player, the answer to the player's last move has those after the player, the dealer
+//   and the settlement. The page only shows the result; it never moves for a bot.
+// - A bot's chips live in GAME_SESSION.state. A bot without chips leaves: it is no longer in
+//   `bots` or `seats`, and its seat is free.
 
 // Card code from the engine (Card.code): rank + suit, e.g. '10H', 'AS', 'QD'. null = face down.
 export type CardCode = string
@@ -36,9 +47,25 @@ export type BlackjackTable = {
   dealer: { cards: (CardCode | null)[]; total: number } // hole card null until settled
   hands: Record<string, HandView[]>
   shoe: { remaining: number; reshuffled: boolean }
+  // --- bots (assumed, see above); missing = no bots ---
+  bot_difficulty?: BotDifficulty | null
+  bots?: Bot[]
+}
+
+export type BotDifficulty = 'easy' | 'medium'
+
+export type Bot = {
+  seat: string // key in `seats` and `hands`
+  name: string // e.g. 'Bot Ada'
+  chips: number // the bot's chips after its bet, kept in GAME_SESSION.state
+  // The bot's stake. In the betting phase: the stake it has already chosen for the next round
+  // (MEDIUM from the Hi-Lo true count), shown before the player bets; null when not chosen yet.
+  // During and after a round the stake is in the bot's hands, like the player's.
+  bet: number | null
 }
 
 export const SEATS = [1, 2, 3, 4, 5] as const
+export const MAX_BOTS = SEATS.length - 1
 export const SHOE_CARDS = 6 * 52
 export const SHUFFLE_AT = 0.75 // cut card at ~75% of the shoe
 
@@ -48,9 +75,15 @@ export function getTable(): Promise<BlackjackTable> {
   return api.get('/api/blackjack/table')
 }
 
-// Opens a table. 400 { seat: [...] } for a seat outside 1–5.
-export function openTable(seat: number): Promise<BlackjackTable> {
-  return api.post('/api/blackjack/table', { seat })
+export type OpenTableRequest = {
+  seat: number
+  bot_count: number // 1–4
+  bot_difficulty: BotDifficulty
+}
+
+// Opens a table with bots. 400 { seat | bot_count | bot_difficulty: [...] } for a bad value.
+export function openTable(request: OpenTableRequest): Promise<BlackjackTable> {
+  return api.post('/api/blackjack/table', request)
 }
 
 // Bets and deals a new round; the stake is taken from the wallet.

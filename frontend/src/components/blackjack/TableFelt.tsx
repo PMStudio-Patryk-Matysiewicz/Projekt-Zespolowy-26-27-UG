@@ -2,15 +2,20 @@ import { useEffect, useState } from 'react'
 
 import { SEATS, type BlackjackTable } from '../../api/blackjack'
 import {
+  betUnits,
+  botAt,
   dealerCardDelay,
   dealerOutcome,
   DISCARD_STEP,
   discardDuration,
+  handStatus,
   handTotal,
   playerHands,
   resultDelay,
   roundNet,
   roundSummary,
+  seatHands,
+  tableBots,
 } from '../../blackjack'
 import { formatChips } from '../../format'
 import { motionAllowed } from '../../motion'
@@ -20,19 +25,32 @@ import PlayerSpot from './PlayerSpot'
 import styles from './TableFelt.module.css'
 
 function statusText(table: BlackjackTable): string {
-  if (table.phase === 'betting') return 'Postaw zakład, aby rozdać karty'
-  return table.turn?.seat === String(table.seat) ? 'Twój ruch' : 'Krupier gra…'
+  if (table.phase === 'betting') {
+    const botsBet = tableBots(table).some((bot) => bot.bet !== null)
+    return botsBet ? 'Postaw zakład — boty już postawiły' : 'Postaw zakład, aby rozdać karty'
+  }
+  if (table.turn?.seat === String(table.seat)) return 'Twój ruch'
+  const bot = table.turn ? botAt(table, table.turn.seat) : undefined
+  return bot ? `${bot.name} gra…` : 'Krupier gra…'
 }
 
 function cardCount(table: BlackjackTable): number {
-  return table.dealer.cards.length + playerHands(table).reduce((sum, hand) => sum + hand.cards.length, 0)
+  const hands = Object.values(table.hands).flat()
+  return table.dealer.cards.length + hands.reduce((sum, hand) => sum + hand.cards.length, 0)
 }
 
-// The green table: dealer at the top, the five seats along the edge.
-// Seats other than the player's stay empty until bots are added (separate task).
-// `balance` is the one to show under the player's seat; the page holds the new balance back
-// until the result is revealed.
-export default function TableFelt({ table, balance = table.balance }: { table: BlackjackTable; balance?: number }) {
+// "Stawka ×3" over a bot that bets more than the minimum (MEDIUM bots follow the count).
+function betBadge(table: BlackjackTable, bet: number | undefined): string | undefined {
+  if (bet === undefined) return undefined
+  const units = betUnits(bet, table.min_bet)
+  return units > 1 ? `Stawka ×${units}` : undefined
+}
+
+// The green table: dealer at the top, the five seats along the edge: the player's, the bots'
+// (cards, bets, chips and results, all from the server) and the free ones.
+// `labels` is the table whose chip counts (the player's balance, the bots' chips) are shown under
+// the seats: the page holds the new ones back until the result is revealed.
+export default function TableFelt({ table, labels = table }: { table: BlackjackTable; labels?: BlackjackTable }) {
   // When the next round arrives, the previous one stays on the felt for a moment while its
   // cards fly to the discard tray; then the new round is shown and its cards are dealt.
   const [previous, setPrevious] = useState(table)
@@ -132,28 +150,55 @@ export default function TableFelt({ table, balance = table.balance }: { table: B
       </div>
 
       <ol className={styles.seats} aria-label="Miejsca przy stole">
-        {SEATS.map((seat) => (
-          <li key={seat} className={`${styles.seat} ${styles[`seat${seat}`]} ${seat === shown.seat ? styles.mine : ''}`}>
-            {seat === shown.seat ? (
-              <PlayerSpot
-                // A new round mounts a new spot, so its cards are dealt again.
-                key={shown.round_no}
-                hands={playerHands(shown)}
-                activeHand={myTurn ? shown.turn!.hand : undefined}
-                label={`Ty · ${formatChips(balance)}`}
-                discarding={clearing}
-                resultDelay={resultDelay(dealerCards.length)}
-              />
-            ) : (
-              <span className={styles.empty}>
-                <span className={styles.emptyCircle} aria-hidden="true">
-                  {seat}
+        {SEATS.map((seat) => {
+          const key = String(seat)
+          const bot = botAt(shown, key)
+          const hands = seatHands(shown, key)
+          const firstHand = hands[0]
+          const baseBet = firstHand ? (firstHand.doubled ? firstHand.bet / 2 : firstHand.bet) : undefined
+          return (
+            <li
+              key={seat}
+              className={`${styles.seat} ${styles[`seat${seat}`]} ${seat === shown.seat ? styles.mine : ''}`}
+              aria-label={seat === shown.seat ? `Miejsce ${seat}: Ty` : bot ? `Miejsce ${seat}: ${bot.name}` : undefined}
+            >
+              {seat === shown.seat ? (
+                <PlayerSpot
+                  // A new round mounts a new spot, so its cards are dealt again.
+                  key={shown.round_no}
+                  hands={hands}
+                  activeHand={myTurn ? shown.turn!.hand : undefined}
+                  label={`Ty · ${formatChips(labels.balance)}`}
+                  discarding={clearing}
+                  resultDelay={resultDelay(dealerCards.length)}
+                />
+              ) : bot ? (
+                <PlayerSpot
+                  key={shown.round_no}
+                  bot={bot.name}
+                  hands={hands}
+                  handStatuses={
+                    shown.phase === 'player_turns'
+                      ? hands.map((hand, index) => handStatus(shown, key, hand, index).status)
+                      : undefined
+                  }
+                  pendingBet={shown.phase === 'betting' && bot.bet !== null ? bot.bet : undefined}
+                  betBadge={betBadge(shown, shown.phase === 'betting' ? (bot.bet ?? undefined) : baseBet)}
+                  label={`${bot.name} · ${formatChips(botAt(labels, key)?.chips ?? bot.chips)}`}
+                  discarding={clearing}
+                  resultDelay={resultDelay(dealerCards.length)}
+                />
+              ) : (
+                <span className={styles.empty}>
+                  <span className={styles.emptyCircle} aria-hidden="true">
+                    {seat}
+                  </span>
+                  Wolne miejsce
                 </span>
-                Wolne miejsce
-              </span>
-            )}
-          </li>
-        ))}
+              )}
+            </li>
+          )
+        })}
       </ol>
     </section>
   )

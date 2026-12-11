@@ -1,6 +1,6 @@
 import type { BlackjackTable } from '../../api/blackjack'
 import { SHUFFLE_AT } from '../../api/blackjack'
-import { shoeDealt } from '../../blackjack'
+import { botCountLabel, difficultyLabel, shoeDealt, tableBots } from '../../blackjack'
 import { formatChips } from '../../format'
 import { ArrowLeftIcon, CoinIcon, SpadeIcon } from '../icons'
 import Badge from '../ui/Badge'
@@ -39,6 +39,13 @@ export default function TableHeader({ table, onLeave, canLeave }: TableHeaderPro
           <li>
             <Badge dot={false}>Miejsce {table.seat}</Badge>
           </li>
+          {table.bot_difficulty && tableBots(table).length > 0 && (
+            <li>
+              <Badge tone="gold" dot={false}>
+                {botCountLabel(tableBots(table).length)}: {difficultyLabel(table.bot_difficulty)}
+              </Badge>
+            </li>
+          )}
         </ul>
       </div>
 

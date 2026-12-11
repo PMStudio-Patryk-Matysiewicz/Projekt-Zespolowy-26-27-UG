@@ -19,7 +19,7 @@ describe('BlackjackSetupPage', () => {
     const seats = within(screen.getByRole('group', { name: 'Wybierz miejsce przy stole' })).getAllByRole('radio')
     expect(seats.map((seat) => (seat as HTMLInputElement).value)).toEqual(['1', '2', '3', '4', '5'])
     expect(screen.getByRole('radio', { name: /Miejsce 3/ })).toBeChecked()
-    expect(screen.getByText('Ty (miejsce 3)')).toBeInTheDocument()
+    expect(screen.getByText('Ty (miejsce 3) + 3 boty MEDIUM')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Zasady stołu' })).toHaveTextContent('10 – 1 000 żetonów')
   })
 
@@ -28,13 +28,13 @@ describe('BlackjackSetupPage', () => {
     const { router } = await openSetup()
 
     fireEvent.click(screen.getByRole('radio', { name: /Miejsce 5/ }))
-    expect(screen.getByText('Ty (miejsce 5)')).toBeInTheDocument()
+    expect(screen.getByText('Ty (miejsce 5) + 3 boty MEDIUM')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Usiądź przy stole' }))
 
     expect(await screen.findByText('Miejsce 5', { selector: 'li span' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/gry/blackjack/stol')
     const [, init] = api.callsTo('/api/blackjack/table').find(([, init]) => init?.method === 'POST')!
-    expect(JSON.parse(String(init!.body))).toEqual({ seat: 5 })
+    expect(JSON.parse(String(init!.body))).toEqual({ seat: 5, bot_count: 3, bot_difficulty: 'medium' })
     expect(api.server.table?.seat).toBe(5)
   })
 

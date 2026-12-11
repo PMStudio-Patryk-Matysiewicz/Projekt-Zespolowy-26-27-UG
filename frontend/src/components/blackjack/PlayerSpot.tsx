@@ -4,30 +4,75 @@ import { formatChips } from '../../format'
 import Chip from '../casino/Chip'
 import { toChips } from '../casino/chipValues'
 import PlayingCard from '../casino/PlayingCard'
-import { UserIcon } from '../icons'
+import { BotIcon, UserIcon } from '../icons'
 import Badge from '../ui/Badge'
 import styles from './PlayerSpot.module.css'
 
 type PlayerSpotProps = {
   hands: HandView[]
-  activeHand?: number // index of the hand whose turn it is
-  label: string
+  activeHand?: number // index of the player's hand whose turn it is
+  label: string // "Ty · 12 450" or "Bot Ada · 1 840"
+  bot?: string // the bot's name; missing = the player's own spot
+  handStatuses?: string[] // a bot's hands during the round: "stoi", "czeka", "fura"…
+  pendingBet?: number // a stake chosen before the deal (bots in the betting phase)
+  betBadge?: string // "Stawka ×3": a MEDIUM bot raising its stake on a good count
   discarding?: boolean // the round is over and its cards fly to the discard tray
   resultDelay?: number // ms before the result label shows up: together with the banner in the middle
 }
 
-// The player's place: cards, total, the bet as a stack of chips and the result.
-// After a split there are two hands side by side.
-export default function PlayerSpot({ hands, activeHand, label, discarding = false, resultDelay = 0 }: PlayerSpotProps) {
+function BetStack({ amount, doubled }: { amount: number; doubled?: boolean }) {
   return (
-    <div className={`${styles.spot} ${discarding ? styles.clearing : ''}`}>
-      {hands.length > 0 && (
+    <div className={styles.bet}>
+      <span className={styles.stack} aria-hidden="true">
+        {toChips(amount)
+          .slice(0, 4)
+          .map((value, i) => (
+            <span key={i} className={styles.stackChip} style={{ bottom: `${i * 4}px` }}>
+              <Chip value={value} size="small" />
+            </span>
+          ))}
+      </span>
+      <span className={styles.betAmount}>
+        Stawka {formatChips(amount)}
+        {doubled && ' (x2)'}
+      </span>
+    </div>
+  )
+}
+
+// A place at the table: cards, total, the bet as a stack of chips and the result.
+// The player's own spot and the bots' look alike; after a split there are two hands side by side.
+export default function PlayerSpot({
+  hands,
+  activeHand,
+  label,
+  bot,
+  handStatuses,
+  pendingBet,
+  betBadge,
+  discarding = false,
+  resultDelay = 0,
+}: PlayerSpotProps) {
+  function handName(index: number) {
+    if (bot) return hands.length > 1 ? `${bot} · ręka ${index + 1}` : bot
+    return hands.length > 1 ? `Ręka ${index + 1}` : 'Twoja ręka'
+  }
+
+  return (
+    <div className={`${styles.spot} ${bot ? styles.botSpot : ''} ${discarding ? styles.clearing : ''}`}>
+      {betBadge && (
+        <Badge tone="gold" size="small">
+          {betBadge}
+        </Badge>
+      )}
+
+      {hands.length > 0 ? (
         <div className={styles.hands}>
           {hands.map((hand, index) => (
             <div
               key={index}
               className={`${styles.hand} ${index === activeHand ? styles.active : ''}`}
-              aria-label={hands.length > 1 ? `Ręka ${index + 1}` : 'Twoja ręka'}
+              aria-label={handName(index)}
               role="group"
               aria-current={index === activeHand ? 'true' : undefined}
             >
@@ -52,21 +97,12 @@ export default function PlayerSpot({ hands, activeHand, label, discarding = fals
                 {hand.total > 21 ? `${hand.total} · fura` : handTotal(hand)}
               </span>
               {index === activeHand && <Badge tone="green">Twój ruch</Badge>}
-              <div className={styles.bet}>
-                <span className={styles.stack} aria-hidden="true">
-                  {toChips(hand.bet)
-                    .slice(0, 4)
-                    .map((value, i) => (
-                      <span key={i} className={styles.stackChip} style={{ bottom: `${i * 4}px` }}>
-                        <Chip value={value} size="small" />
-                      </span>
-                    ))}
-                </span>
-                <span className={styles.betAmount}>
-                  Stawka {formatChips(hand.bet)}
-                  {hand.doubled && ' (x2)'}
-                </span>
-              </div>
+              {!hand.result && handStatuses?.[index] && (
+                <Badge tone={handStatuses[index] === 'czeka' ? 'neutral' : 'blue'} size="small">
+                  {handStatuses[index]}
+                </Badge>
+              )}
+              <BetStack amount={hand.bet} doubled={hand.doubled} />
               {hand.result && (
                 <span
                   className={`${styles.result} ${styles[hand.result]}`}
@@ -79,10 +115,12 @@ export default function PlayerSpot({ hands, activeHand, label, discarding = fals
             </div>
           ))}
         </div>
+      ) : (
+        pendingBet !== undefined && <BetStack amount={pendingBet} />
       )}
 
       <span className={styles.label}>
-        <UserIcon className={styles.icon} />
+        {bot ? <BotIcon className={styles.icon} /> : <UserIcon className={styles.icon} />}
         {label}
       </span>
     </div>

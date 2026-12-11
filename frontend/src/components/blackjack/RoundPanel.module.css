@@ -89,6 +89,11 @@
   color: var(--color-muted);
 }
 
+/* The player's lines stand out among the bots'. */
+.mine .who {
+  color: var(--color-accent);
+}
+
 @media (max-width: 1000px) {
   .panel {
     border-top: 1px solid var(--color-border);

@@ -17,6 +17,7 @@ import styles from './BlackjackTablePage.module.css'
 type Load = { status: 'loading' } | { status: 'ready'; table: BlackjackTable } | { status: 'missing' } | { status: 'error' }
 
 // Pages 10–12: the blackjack table — betting (10), the player's move (11) and the settled round (12).
+// Bots play on the server: each answer already has their moves, so the page just shows them.
 // Everything comes from the server (GET /api/blackjack/table),
 // so a page refresh shows the same table, round and cards.
 export default function BlackjackTablePage() {
@@ -155,7 +156,7 @@ export default function BlackjackTablePage() {
       <TableHeader table={shown} onLeave={leave} canLeave={betting && !busy} />
 
       <div className={styles.main}>
-        <TableFelt table={table} balance={shown.balance} />
+        <TableFelt table={table} labels={shown} />
         <RoundPanel table={shown} />
       </div>
 
