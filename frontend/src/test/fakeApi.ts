@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 
 import type { Player } from '../api/auth'
+import type { Wallet } from '../api/wallet'
 
 export const player: Player = {
   id: 1,
@@ -11,6 +12,11 @@ export const player: Player = {
 }
 
 export const PASSWORD = 'tajne-haslo-1'
+
+// GET /api/wallet of the fake player: the daily bonus is waiting to be claimed.
+export function wallet(changes: Partial<Wallet> = {}): Wallet {
+  return { balance: player.balance, result_7d: 0, bonus_available: true, next_bonus_at: null, ...changes }
+}
 
 export function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -53,7 +59,7 @@ export function fakeApi({ loggedIn = false, handlers = {} }: { loggedIn?: boolea
         session.loggedIn = false
         return new Response(null, { status: 204 })
       case '/api/wallet':
-        return session.loggedIn ? json({ balance: player.balance }) : notLoggedIn()
+        return session.loggedIn ? json(wallet()) : notLoggedIn()
       default:
         return new Response(null, { status: 404 })
     }
