@@ -222,11 +222,6 @@ export default function RaceLive({ race, onDone }: RaceLiveProps) {
             </ul>
           )}
         </section>
-
-        <p className={styles.known}>
-          <strong>Wynik jest już znany</strong>
-          Serwer rozegrał wyścig i rozliczył zakłady w chwili startu — animacja tylko go odtwarza.
-        </p>
       </aside>
     </div>
   )
