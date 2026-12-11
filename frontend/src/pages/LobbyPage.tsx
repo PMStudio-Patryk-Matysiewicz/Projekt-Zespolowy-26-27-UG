@@ -1,32 +1,18 @@
 import { Link } from 'react-router'
 
-import { GiftIcon } from '../components/icons'
+import BonusBanner from '../components/lobby/BonusBanner'
 import GameCard from '../components/lobby/GameCard'
-import Button from '../components/ui/Button'
 import { games } from '../games'
 import styles from './LobbyPage.module.css'
 
-// Bonus, recent games and the ranking have no backend endpoints yet,
-// so they show their layout with a "coming soon" or empty state instead of made-up numbers.
+// Recent games and the ranking are not connected yet,
+// so they show their layout with an empty state instead of made-up numbers.
 export default function LobbyPage() {
   return (
     <>
       <h1 className={styles.srOnly}>Lobby</h1>
 
-      <section className={styles.bonus} aria-labelledby="bonus-title">
-        <span className={styles.bonusIcon}>
-          <GiftIcon />
-        </span>
-        <div className={styles.bonusText}>
-          <h2 id="bonus-title" className={styles.bonusTitle}>
-            Bonus dzienny
-          </h2>
-          <p className={styles.bonusDescription}>Codziennie odbierzesz +500 żetonów. Już wkrótce.</p>
-        </div>
-        <Button variant="gold" disabled>
-          Wkrótce
-        </Button>
-      </section>
+      <BonusBanner />
 
       <section aria-labelledby="games-title">
         <div className={styles.sectionHeader}>
