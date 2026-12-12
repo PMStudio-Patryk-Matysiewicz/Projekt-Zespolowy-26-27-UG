@@ -1,0 +1,26 @@
+.pattern {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.line {
+  fill: none;
+  stroke: #fbe6c6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+
+/* The dotted ring round the club. */
+.dots {
+  fill: none;
+  stroke: #fbe6c6;
+  stroke-dasharray: 0 3.24;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.fill {
+  fill: #fbe6c6;
+}
