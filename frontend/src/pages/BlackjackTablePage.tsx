@@ -4,7 +4,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { getTable, leaveTable, placeBet, playAction, type Action, type BlackjackTable } from '../api/blackjack'
 import { ApiError } from '../api/client'
 import { toFormErrors } from '../api/errors'
-import { lastBaseBet, playerHands, resultDelay, SETUP_PATH, validateBet } from '../blackjack'
+import { answerResultDelay, lastBaseBet, playerHands, SETUP_PATH, validateBet } from '../blackjack'
 import ActionBar from '../components/blackjack/ActionBar'
 import BetBar from '../components/blackjack/BetBar'
 import ResultBar from '../components/blackjack/ResultBar'
@@ -78,7 +78,7 @@ export default function BlackjackTablePage() {
       const next = await request()
       const roundJustEnded =
         next.phase === 'settled' && table.phase === 'player_turns' && next.round_no === table.round_no
-      if (roundJustEnded && motionAllowed()) setHeld({ table, ms: resultDelay(next.dealer.cards.length) })
+      if (roundJustEnded && motionAllowed()) setHeld({ table, ms: answerResultDelay(table, next) })
       setLoad({ status: 'ready', table: next })
       return true
     } catch (err) {

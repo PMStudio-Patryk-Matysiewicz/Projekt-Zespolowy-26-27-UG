@@ -1,4 +1,4 @@
-import type { BlackjackTable, BotDifficulty, HandResult, HandView } from './api/blackjack'
+import type { BlackjackTable, BotDifficulty, CardCode, HandResult, HandView } from './api/blackjack'
 import { SEATS, SHOE_CARDS } from './api/blackjack'
 import { formatChips, formatSignedChips } from './format'
 
@@ -172,26 +172,95 @@ export function handKind(hand: Pick<HandView, 'soft'>): string {
 }
 
 // --- dealing animation timing (ms) ---------------------------------------------------------
-// The first two cards go round the table like at a real table: you, dealer, you, dealer
-// (face down). Cards drawn later (hit, double, the dealer's draws) come one after another.
+// Every answer from the server can bring several new cards at once (the deal, the moves of the
+// bots, the dealer's draws). They are shown one after another, in the order they were dealt:
+// - the opening deal goes round the table twice: dealer, every seat from the left
+//   (bots and the player, in playing order), then the dealer's hole card and every seat again;
+// - then the cards drawn since, seat by seat in playing order (the bots before the player
+//   right after the deal, the bots after the player once the player has finished);
+// - then the dealer: the hole card flips and the dealer draws.
+// A card keeps its delay for the whole round, so cards already on the table never move again.
 
-export const DEAL_STEP = 180
-const DEALER_DRAW_START = 450 // after the hole card has flipped
+export const DEAL_STEP = 180 // between cards of the opening deal
+const DRAW_PAUSE = 250 // after the opening deal, before the first drawn card
+const DRAW_STEP = 320 // between cards drawn by the seats
+const FLIP_STEP = 450 // the hole card flips, then the dealer draws
 const DEALER_DRAW_STEP = 380
+const RESULT_PAUSE = 200 // the result shows up after the last card has landed
+const MIN_RESULT_DELAY = 450
 
-export function playerCardDelay(index: number): number {
-  return index < 2 ? index * 2 * DEAL_STEP : 0
+const DEALER = 'dealer'
+
+// The delay of each card of the round, by cardKey / dealerCardKey, and when the cards of the
+// latest answer have all been dealt (`end`, ms after that answer arrived).
+export type DealSchedule = { round: number; delays: Record<string, number>; end: number }
+
+export function cardKey(seat: string, hand: number, index: number, code: CardCode | null): string {
+  return `${seat}:${hand}:${index}:${code ?? 'back'}`
 }
 
-export function dealerCardDelay(index: number, faceDown: boolean): number {
-  if (index === 0) return DEAL_STEP
-  if (index === 1) return faceDown ? 3 * DEAL_STEP : 0 // revealed: flips right away
-  return DEALER_DRAW_START + (index - 2) * DEALER_DRAW_STEP
+export function dealerCardKey(index: number, code: CardCode | null): string {
+  return cardKey(DEALER, 0, index, code)
 }
 
-// The result banner waits until the dealer's last card has landed.
-export function resultDelay(dealerCards: number): number {
-  return dealerCards > 2 ? DEALER_DRAW_START + (dealerCards - 2) * DEALER_DRAW_STEP + 200 : 450
+// Seats that have cards this round, from the left: the playing order. A bot that left after the
+// settlement is no longer in `seats`, but its hand of the round still is in `hands`.
+export function dealOrder(table: BlackjackTable): string[] {
+  return Object.keys(table.hands)
+    .filter((seat) => seatHands(table, seat).some((hand) => hand.cards.length > 0))
+    .sort((a, b) => Number(a) - Number(b))
+}
+
+// Delays for the cards of `table` that `previous` (the schedule of the table before this answer)
+// does not have yet. A new round, or the first cards of a round, start with the opening deal.
+export function scheduleDeal(table: BlackjackTable, previous?: DealSchedule): DealSchedule {
+  const opening = !previous || previous.round !== table.round_no || Object.keys(previous.delays).length === 0
+  const delays: Record<string, number> = opening ? {} : { ...previous.delays }
+  const order = dealOrder(table)
+  let time = 0
+
+  function add(key: string, step: number) {
+    if (key in delays) return
+    delays[key] = time
+    time += step
+  }
+
+  if (opening) {
+    for (const round of [0, 1]) {
+      const dealerCard = table.dealer.cards[round]
+      // A hole card that is already face up (the round ended at the deal) flips with the dealer's turn.
+      if (round === 0 && dealerCard !== undefined) add(dealerCardKey(0, dealerCard), DEAL_STEP)
+      if (round === 1 && dealerCard === null) add(dealerCardKey(1, null), DEAL_STEP)
+      for (const seat of order) {
+        // After a split (a bot before the player), each opening card is the first card of a hand.
+        const hands = seatHands(table, seat)
+        const [hand, index] = hands.length > 1 ? [round, 0] : [0, round]
+        const code = hands[hand]?.cards[index]
+        if (code !== undefined) add(cardKey(seat, hand, index, code), DEAL_STEP)
+      }
+    }
+    if (time > 0) time += DRAW_PAUSE - DEAL_STEP
+  }
+
+  for (const seat of order) {
+    seatHands(table, seat).forEach((hand, h) => {
+      hand.cards.forEach((code, i) => add(cardKey(seat, h, i, code), DRAW_STEP))
+    })
+  }
+  table.dealer.cards.forEach((code, i) => add(dealerCardKey(i, code), i === 1 ? FLIP_STEP : DEALER_DRAW_STEP))
+
+  return { round: table.round_no, delays, end: time }
+}
+
+// When the result of the round shows up, after the answer that settled it: once its cards
+// (the bots after the player, the hole card, the dealer's draws) have all landed.
+export function resultDelay(schedule: DealSchedule): number {
+  return Math.max(MIN_RESULT_DELAY, schedule.end + RESULT_PAUSE)
+}
+
+// When `next` (the answer to a move at `table`) has shown all its new cards and the result.
+export function answerResultDelay(table: BlackjackTable, next: BlackjackTable): number {
+  return resultDelay(scheduleDeal(next, scheduleDeal(table)))
 }
 
 // Clearing the table before the next round: the old cards fly to the discard tray one after
