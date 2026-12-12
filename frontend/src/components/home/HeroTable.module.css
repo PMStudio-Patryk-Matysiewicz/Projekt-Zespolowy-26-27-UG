@@ -144,16 +144,9 @@
 }
 
 .back {
-  display: grid;
-  place-items: center;
   border: 2px solid #fbfbf8;
-  background: var(--color-felt-dark);
-}
-
-.backMark {
-  width: 40%;
-  height: auto;
-  color: var(--color-accent);
+  overflow: hidden; /* the pattern (CardBack) follows the rounded corners */
+  background: #ec6a57;
 }
 
 .dealer {
