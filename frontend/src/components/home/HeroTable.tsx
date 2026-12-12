@@ -1,5 +1,6 @@
 import styles from './HeroTable.module.css'
-import { BotIcon, LogoMark } from '../icons'
+import CardBackPattern from '../casino/CardBack'
+import { BotIcon } from '../icons'
 
 type Suit = '♠' | '♥' | '♦' | '♣'
 
@@ -38,7 +39,7 @@ export default function HeroTable() {
 
         <div className={styles.dealer}>
           <div className={`${styles.card} ${styles.back}`}>
-            <LogoMark className={styles.backMark} />
+            <CardBackPattern />
           </div>
           <PlayingCard rank="7" suit="♦" />
         </div>

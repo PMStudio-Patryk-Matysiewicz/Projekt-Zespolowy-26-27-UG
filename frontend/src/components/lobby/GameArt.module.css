@@ -40,17 +40,10 @@
 }
 
 .back {
-  display: grid;
-  place-items: center;
   box-sizing: border-box;
   border: 2px solid #fbfbf8;
-  background: var(--color-felt-dark);
-}
-
-.backMark {
-  width: 16px;
-  height: 16px;
-  color: var(--color-accent);
+  overflow: hidden; /* the pattern (CardBack) follows the rounded corners */
+  background: #ec6a57;
 }
 
 /* Blackjack: dealer cards on top, player cards below, one chip */

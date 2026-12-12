@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import CardBackPattern from '../casino/CardBack'
 import { CheckIcon, LogoMark } from '../icons'
 import styles from './AuthLayout.module.css'
 
@@ -33,7 +34,7 @@ export default function AuthLayout({
             <span className={styles.suit}>♦</span>
           </span>
           <span className={`${styles.card} ${styles.cardBack}`}>
-            <LogoMark className={styles.backMark} />
+            <CardBackPattern />
           </span>
           <span className={`${styles.card} ${styles.cardJ}`}>
             <span className={styles.rank}>J</span>
