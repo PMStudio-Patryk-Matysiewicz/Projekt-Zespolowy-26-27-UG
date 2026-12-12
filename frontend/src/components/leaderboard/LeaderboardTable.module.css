@@ -1,0 +1,64 @@
+.tableBox {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.table {
+  width: 100%;
+  min-width: 20rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.table th {
+  padding: 0.8rem 1rem;
+  background: rgb(255 255 255 / 2%);
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.table td {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.table .rank {
+  width: 3.5rem;
+  color: var(--color-muted);
+}
+
+.table .numeric {
+  text-align: right;
+}
+
+td.numeric {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.player {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.name {
+  font-weight: 600;
+}
+
+/* The logged-in player's row. */
+.me td {
+  background: var(--color-accent-soft);
+}
+
+.me .rank,
+.me .name {
+  color: var(--color-accent);
+}

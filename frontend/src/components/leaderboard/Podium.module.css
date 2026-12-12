@@ -1,0 +1,107 @@
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.1rem 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.card p {
+  margin: 0;
+}
+
+/* The winner stands in the middle and a step higher. */
+.first {
+  order: 2;
+  padding-block: 1.5rem 1.75rem;
+  border-color: rgb(227 179 65 / 45%);
+  background: linear-gradient(180deg, rgb(227 179 65 / 10%), rgb(227 179 65 / 3%)), var(--color-surface);
+}
+
+.second {
+  order: 1;
+}
+
+.third {
+  order: 3;
+}
+
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.trophy {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.first .place {
+  color: var(--color-gold);
+}
+
+.third .place {
+  color: #8ab8f8;
+}
+
+.name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.you {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.me {
+  border-color: rgb(61 220 132 / 45%);
+  box-shadow: inset 0 0 0 1px rgb(61 220 132 / 20%);
+}
+
+.balance {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.amount {
+  color: var(--color-text);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Phones: one card under another, in rank order. */
+@media (max-width: 640px) {
+  .podium {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .first,
+  .second,
+  .third {
+    order: 0;
+  }
+}
