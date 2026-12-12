@@ -1,0 +1,67 @@
+.empty {
+  margin: 0;
+  padding: 1.5rem 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+}
+
+.place {
+  width: 1.25rem;
+  color: var(--color-muted);
+  font-weight: 700;
+  text-align: center;
+}
+
+.first {
+  color: var(--color-gold);
+}
+
+.second {
+  color: var(--color-text);
+}
+
+.third {
+  color: #8ab8f8;
+}
+
+.name {
+  overflow: hidden;
+  flex: 1;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.balance {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The logged-in player is in the top 3. */
+.me {
+  background: var(--color-accent-soft);
+}
+
+.me .name {
+  color: var(--color-accent);
+}
