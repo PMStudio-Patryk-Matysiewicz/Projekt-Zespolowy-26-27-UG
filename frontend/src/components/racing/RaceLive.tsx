@@ -5,10 +5,12 @@ import { formatChips } from '../../format'
 import { betTypes, entryById, formatDistance, formatGap, laneColors, liveBetStatus, raceEvents, replayTicks, standingsAt } from '../../racing'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
+import HorseFigure from './HorseFigure'
 import LaneChip from './LaneChip'
 import styles from './RaceLive.module.css'
 
 const SPEEDS = [1, 2, 4] as const
+const PODIUM = [styles.first, styles.second, styles.third] // tint of the lanes of the first three at the finish
 const EVENT_SHOWN_TICKS = 4 // how long a chip stays next to the horse after an event
 const FINISH_PAUSE_MS = 1200 // a moment at the finish line before the result
 
@@ -131,17 +133,26 @@ export default function RaceLive({ race, onDone }: RaceLiveProps) {
             const runner = standings.find((item) => item.entry.id === entry.id)!
             const chip = chipFor(race.events, entry, tick)
             const lane = { left: at(runner.metres) }
+            // Once over the line, the first three get a gold, silver or bronze lane with their place.
+            const place = runner.metres >= race.distance ? entry.final_position : null
+            const podium = place !== null && place <= PODIUM.length ? place : null
             return (
-              <div key={entry.id} className={`${styles.lane} ${runner.out ? styles.out : ''}`}>
+              <div key={entry.id} className={[styles.lane, runner.out && styles.out, podium && styles.podium, podium && PODIUM[podium - 1]].filter(Boolean).join(' ')}>
                 <span className={styles.laneNo}>{entry.lane}</span>
                 <div className={styles.lanePath}>
                   {marks.map((metres) => (
                     <span key={metres} className={styles.gridLine} style={{ left: at(metres) }} />
                   ))}
                   <span className={styles.finishLine} />
-                  <span className={styles.trail} style={{ width: lane.left, background: laneColors(entry.lane).background }} />
+                  {podium ? (
+                    <span className={styles.placing}>
+                      {podium}. miejsce · {entry.horse.name}
+                    </span>
+                  ) : (
+                    <span className={styles.trail} style={{ width: lane.left, background: laneColors(entry.lane).background }} />
+                  )}
                   <span className={styles.runner} style={lane}>
-                    <LaneChip lane={entry.lane} round />
+                    <HorseFigure lane={entry.lane} running={!atFinish && !runner.out && runner.metres < race.distance} />
                     <span className={styles.runnerName}>{entry.horse.name}</span>
                     {chip && (
                       <Badge tone={raceEvents[chip.type].tone} size="small" className={styles.chip}>

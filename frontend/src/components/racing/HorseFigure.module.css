@@ -1,0 +1,80 @@
+.horse {
+  display: block;
+  flex-shrink: 0;
+  width: 3.3rem;
+  height: 2.95rem;
+  overflow: visible;
+}
+
+/* Dark outline like the mockup, so every colour (also white and dark green) stands out on the felt. */
+.outline {
+  stroke: #0b0f0e;
+  stroke-linecap: round;
+  stroke-width: 20;
+}
+
+.number {
+  dominant-baseline: central;
+  font-family: inherit;
+  font-size: 190px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* The parts that move turn round their joints (in the units of the viewBox). */
+.front,
+.back,
+.head {
+  transform-box: view-box;
+}
+
+.front {
+  transform-origin: 414px 352px;
+}
+
+.back {
+  transform-origin: 145px 368px;
+}
+
+.head {
+  transform-origin: 383px 185px;
+}
+
+/* Two frames, two a second: legs apart (as drawn), then legs together with the head tilted down. */
+.running .front {
+  animation: front-legs 1s step-end infinite;
+}
+
+.running .back {
+  animation: back-legs 1s step-end infinite;
+}
+
+.running .head {
+  animation: head-tilt 1s step-end infinite;
+}
+
+@keyframes front-legs {
+  50% {
+    transform: rotate(35deg);
+  }
+}
+
+@keyframes back-legs {
+  50% {
+    transform: rotate(-25deg);
+  }
+}
+
+@keyframes head-tilt {
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running .front,
+  .running .back,
+  .running .head {
+    animation: none;
+  }
+}
