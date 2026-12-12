@@ -6,6 +6,7 @@ import PlayerLayout from './components/player/PlayerLayout'
 import BlackjackSetupPage from './pages/BlackjackSetupPage'
 import BlackjackTablePage from './pages/BlackjackTablePage'
 import type { PageHandle } from './components/player/TopBar'
+import HistoryPage from './pages/HistoryPage'
 import HomePage from './pages/HomePage'
 import LobbyPage from './pages/LobbyPage'
 import LoginPage from './pages/LoginPage'
@@ -45,6 +46,14 @@ export const routes: RouteObject[] = [
                 path: 'portfel',
                 Component: WalletPage,
                 handle: { title: 'Portfel', subtitle: 'Saldo, bonus dzienny i historia transakcji' } satisfies PageHandle,
+              },
+              {
+                path: 'historia',
+                Component: HistoryPage,
+                handle: {
+                  title: 'Historia gier',
+                  subtitle: 'Wszystkie rozegrane rundy Blackjacka i zakłady na wyścigach',
+                } satisfies PageHandle,
               },
               {
                 // Opens a new race and moves to its address; /:raceId shows one race after a refresh too.
