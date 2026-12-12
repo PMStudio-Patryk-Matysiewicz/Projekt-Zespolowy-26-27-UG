@@ -1,0 +1,84 @@
+.table {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.table th {
+  padding: 0.8rem 1rem;
+  background: rgb(255 255 255 / 2%);
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.table td {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.table .numeric {
+  text-align: right;
+}
+
+td.numeric {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+td.zero {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.table .result {
+  text-align: right;
+}
+
+.game {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-muted);
+}
+
+.icon svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.gameLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gameLink:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.date {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.details {
+  color: var(--color-muted);
+}
