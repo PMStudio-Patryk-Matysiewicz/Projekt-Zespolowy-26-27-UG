@@ -3,6 +3,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import App from './App'
 import ProtectedRoute, { LOGIN_PATH } from './auth/ProtectedRoute'
 import PlayerLayout from './components/player/PlayerLayout'
+import PlayerOrGuestLayout from './components/player/PlayerOrGuestLayout'
 import BlackjackSetupPage from './pages/BlackjackSetupPage'
 import BlackjackTablePage from './pages/BlackjackTablePage'
 import type { PageHandle } from './components/player/TopBar'
@@ -12,6 +13,7 @@ import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import RacePage from './pages/RacePage'
 import RacingPage from './pages/RacingPage'
+import RankingPage from './pages/RankingPage'
 import RegisterPage from './pages/RegisterPage'
 import WalletPage from './pages/WalletPage'
 
@@ -31,6 +33,17 @@ export const routes: RouteObject[] = [
       { path: 'logowanie', Component: LoginPage },
       // English alias, so /login from the task description also works.
       { path: 'login', element: <Navigate to={LOGIN_PATH} replace /> },
+      {
+        // Public pages: a player sees them with the sidebar and top bar, a guest with the site header.
+        Component: PlayerOrGuestLayout,
+        children: [
+          {
+            path: 'ranking',
+            Component: RankingPage,
+            handle: { title: 'Ranking', subtitle: 'Top 20 graczy według salda — widoczny także dla gości' } satisfies PageHandle,
+          },
+        ],
+      },
       {
         // Pages of a logged-in player: anonymous visitors are sent to the login page.
         Component: ProtectedRoute,
