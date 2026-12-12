@@ -2,11 +2,12 @@ import { Link } from 'react-router'
 
 import BonusBanner from '../components/lobby/BonusBanner'
 import GameCard from '../components/lobby/GameCard'
+import RankingTop from '../components/lobby/RankingTop'
 import { games } from '../games'
 import styles from './LobbyPage.module.css'
 
-// Recent games and the ranking are not connected yet,
-// so they show their layout with an empty state instead of made-up numbers.
+// Recent games are not connected yet, so they show their layout with an empty state
+// instead of made-up numbers. The ranking panel shows the top 3 from GET /api/leaderboard.
 export default function LobbyPage() {
   return (
     <>
@@ -50,7 +51,7 @@ export default function LobbyPage() {
               Pełny ranking
             </Link>
           </div>
-          <p className={styles.empty}>Ranking pojawi się, gdy gracze rozegrają pierwsze gry.</p>
+          <RankingTop />
         </section>
       </div>
     </>
