@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import BonusBanner from '../components/lobby/BonusBanner'
+import RecentGames from '../components/lobby/RecentGames'
 import GameCard from '../components/lobby/GameCard'
 import { games } from '../games'
 import styles from './LobbyPage.module.css'
@@ -38,7 +39,7 @@ export default function LobbyPage() {
               Pełna historia
             </Link>
           </div>
-          <p className={styles.empty}>Nie masz jeszcze rozegranych gier.</p>
+          <RecentGames />
         </section>
 
         <section className={styles.panel} aria-labelledby="ranking-title">
