@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { SEATS, type BlackjackTable } from '../../api/blackjack'
 import {
   betUnits,
+  cardKey,
   botAt,
-  dealerCardDelay,
+  dealerCardKey,
   dealerOutcome,
   DISCARD_STEP,
   discardDuration,
@@ -14,6 +15,7 @@ import {
   resultDelay,
   roundNet,
   roundSummary,
+  scheduleDeal,
   seatHands,
   tableBots,
 } from '../../blackjack'
@@ -55,8 +57,11 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
   // cards fly to the discard tray; then the new round is shown and its cards are dealt.
   const [previous, setPrevious] = useState(table)
   const [discarding, setDiscarding] = useState<BlackjackTable | null>(null)
+  // When each card lands: the new cards of every answer are dealt one after another (see scheduleDeal).
+  const [schedule, setSchedule] = useState(() => scheduleDeal(table))
   if (previous !== table) {
     setPrevious(table)
+    setSchedule(scheduleDeal(table, schedule))
     if (table.round_no !== previous.round_no && cardCount(previous) > 0 && motionAllowed()) setDiscarding(previous)
   }
 
@@ -74,6 +79,8 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
   const dealerBust = settled && shown.dealer.total > 21
   const dealerBlackjack = settled && shown.dealer.total === 21 && dealerCards.length === 2
   const net = roundNet(playerHands(shown))
+  const dealerDelays = dealerCards.map((code, index) => schedule.delays[dealerCardKey(index, code)] ?? 0)
+  const showResultAfter = resultDelay(schedule)
 
   function dealerAnimation(index: number, code: string | null) {
     if (clearing) return 'discard'
@@ -104,7 +111,7 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
                 key={`${shown.round_no}-${index}-${code ?? 'back'}`}
                 code={code}
                 animation={dealerAnimation(index, code)}
-                delay={clearing ? index * DISCARD_STEP : dealerCardDelay(index, code === null)}
+                delay={clearing ? index * DISCARD_STEP : dealerDelays[index]}
               />
             ))
           )}
@@ -117,7 +124,7 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
             style={
               clearing
                 ? undefined
-                : { animationDelay: `${dealerCardDelay(dealerCards.length - 1, dealerCards.at(-1) === null) + 300}ms` }
+                : { animationDelay: `${Math.max(...dealerDelays) + 300}ms` }
             }
           >
             <span className={styles.total} aria-label={`Suma krupiera: ${shown.dealer.total}`}>
@@ -134,7 +141,7 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
           // Screen 12: the result of the round in the middle of the table.
           <div
             className={`${styles.result} ${net > 0 ? styles.resultWin : net < 0 ? styles.resultLoss : ''}`}
-            style={clearing ? undefined : { animationDelay: `${resultDelay(dealerCards.length)}ms` }}
+            style={clearing ? undefined : { animationDelay: `${showResultAfter}ms` }}
             role="status"
           >
             <span className={styles.resultReason}>{dealerOutcome(shown)}</span>
@@ -156,6 +163,7 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
           const hands = seatHands(shown, key)
           const firstHand = hands[0]
           const baseBet = firstHand ? (firstHand.doubled ? firstHand.bet / 2 : firstHand.bet) : undefined
+          const cardDelay = (hand: number, index: number, code: string) => schedule.delays[cardKey(key, hand, index, code)] ?? 0
           return (
             <li
               key={seat}
@@ -170,7 +178,8 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
                   activeHand={myTurn ? shown.turn!.hand : undefined}
                   label={`Ty · ${formatChips(labels.balance)}`}
                   discarding={clearing}
-                  resultDelay={resultDelay(dealerCards.length)}
+                  resultDelay={showResultAfter}
+                  cardDelay={cardDelay}
                 />
               ) : bot ? (
                 <PlayerSpot
@@ -185,7 +194,8 @@ export default function TableFelt({ table, labels = table }: { table: BlackjackT
                   betBadge={betBadge(shown, baseBet)}
                   label={bot.left ? `${bot.name} · odszedł` : `${bot.name} · ${formatChips(botAt(labels, key)?.chips ?? bot.chips)}`}
                   discarding={clearing}
-                  resultDelay={resultDelay(dealerCards.length)}
+                  resultDelay={showResultAfter}
+                  cardDelay={cardDelay}
                 />
               ) : (
                 <span className={styles.empty}>
