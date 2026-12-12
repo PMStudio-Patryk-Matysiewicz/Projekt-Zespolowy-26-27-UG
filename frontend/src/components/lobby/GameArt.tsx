@@ -1,5 +1,5 @@
 import type { GameId } from '../../games'
-import { LogoMark } from '../icons'
+import CardBackPattern from '../casino/CardBack'
 import styles from './GameArt.module.css'
 
 type Suit = '♠' | '♥' | '♦' | '♣'
@@ -17,7 +17,7 @@ function MiniCard({ rank, suit, className = '' }: { rank: string; suit: Suit; cl
 function CardBack({ className = '' }: { className?: string }) {
   return (
     <span className={`${styles.card} ${styles.back} ${className}`}>
-      <LogoMark className={styles.backMark} />
+      <CardBackPattern />
     </span>
   )
 }

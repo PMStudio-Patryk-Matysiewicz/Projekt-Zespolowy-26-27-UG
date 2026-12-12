@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import { cardName, isRed, parseCard, SUIT_SYMBOLS } from '../../cards'
-import { LogoMark } from '../icons'
+import CardBack from './CardBack'
 import styles from './PlayingCard.module.css'
 
 type PlayingCardProps = {
@@ -25,7 +25,7 @@ export default function PlayingCard({ code, size = 'medium', className = '', ani
   if (!card) {
     return (
       <span role="img" aria-label="Karta zakryta" className={`${classes} ${styles.back}`} style={style}>
-        <LogoMark className={styles.backMark} />
+        <CardBack />
       </span>
     )
   }

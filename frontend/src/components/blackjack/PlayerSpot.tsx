@@ -1,5 +1,5 @@
 import type { HandView } from '../../api/blackjack'
-import { DISCARD_STEP, handTotal, playerCardDelay, resultLabels } from '../../blackjack'
+import { DISCARD_STEP, handTotal, resultLabels } from '../../blackjack'
 import { formatChips } from '../../format'
 import Chip from '../casino/Chip'
 import { toChips } from '../casino/chipValues'
@@ -17,6 +17,8 @@ type PlayerSpotProps = {
   betBadge?: string // "Stawka ×3": a MEDIUM bot raising its stake on a good count
   discarding?: boolean // the round is over and its cards fly to the discard tray
   resultDelay?: number // ms before the result label shows up: together with the banner in the middle
+  // ms before a card lands, so the cards go round the table in dealing order (see scheduleDeal)
+  cardDelay?: (hand: number, index: number, code: string) => number
 }
 
 function BetStack({ amount, doubled }: { amount: number; doubled?: boolean }) {
@@ -50,6 +52,7 @@ export default function PlayerSpot({
   betBadge,
   discarding = false,
   resultDelay = 0,
+  cardDelay = () => 0,
 }: PlayerSpotProps) {
   function handName(index: number) {
     if (bot) return hands.length > 1 ? `${bot} · ręka ${index + 1}` : bot
@@ -66,7 +69,9 @@ export default function PlayerSpot({
 
       {hands.length > 0 && (
         <div className={styles.hands}>
-          {hands.map((hand, index) => (
+          {hands.map((hand, index) => {
+            const delays = hand.cards.map((code, i) => cardDelay(index, i, code))
+            return (
             <div
               key={index}
               className={`${styles.hand} ${index === activeHand ? styles.active : ''}`}
@@ -83,13 +88,13 @@ export default function PlayerSpot({
                     size="small"
                     className={styles.card}
                     animation={discarding ? 'discard' : 'deal'}
-                    delay={discarding ? i * DISCARD_STEP : playerCardDelay(i)}
+                    delay={discarding ? i * DISCARD_STEP : delays[i]}
                   />
                 ))}
               </div>
               <span
                 className={`${styles.total} ${hand.total > 21 ? styles.bust : ''}`}
-                style={discarding ? undefined : { animationDelay: `${playerCardDelay(hand.cards.length - 1) + 300}ms` }}
+                style={discarding ? undefined : { animationDelay: `${Math.max(0, ...delays) + 300}ms` }}
                 aria-label={`Suma: ${hand.total}`}
               >
                 {hand.total > 21 ? `${hand.total} · fura` : handTotal(hand)}
@@ -111,7 +116,8 @@ export default function PlayerSpot({
                 </span>
               )}
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
