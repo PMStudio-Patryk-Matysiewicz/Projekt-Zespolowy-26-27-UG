@@ -1,4 +1,4 @@
-"""Game history: settled Blackjack rounds and settled race bets of one player as one list.
+"""Game history: settled Blackjack and Makao rounds and settled race bets of one player as one list.
 
 Both sources are mapped to the same columns and joined with a SQL UNION, so the database sorts and
 pages the whole history and no page has to be built in Python.
@@ -25,24 +25,27 @@ from racing.models import Bet, BetSelection
 from .models import GameRound
 
 BLACKJACK = 'blackjack'
+MAKAO = 'makao'
 RACING = 'racing'
-GAMES = (BLACKJACK, RACING)
+GAMES = (BLACKJACK, MAKAO, RACING)
+ROUND_GAMES = (BLACKJACK, MAKAO)
 WINNING_RESULTS = (GameRound.Result.WIN, GameRound.Result.BLACKJACK)
 
 COLUMNS = ['game', 'id', 'played_at', 'stake', 'payout', 'result', 'ref_id', 'round_no', 'bet_type', 'horse', 'odds']
 
 
-def _rounds(user):
-    return GameRound.objects.filter(game_session__user=user, finished_at__isnull=False)
+def _rounds(user, game=None):
+    rounds = GameRound.objects.filter(game_session__user=user, finished_at__isnull=False)
+    return rounds.filter(game_session__game_type=game) if game in ROUND_GAMES else rounds
 
 
 def _bets(user):
     return Bet.objects.filter(user=user).exclude(status=Bet.Status.PENDING)
 
 
-def _round_rows(user):
-    return _rounds(user).annotate(
-        game=Value(BLACKJACK, output_field=CharField()),
+def _round_rows(user, game=None):
+    return _rounds(user, game).annotate(
+        game=F('game_session__game_type'),
         played_at=F('finished_at'),
         ref_id=F('game_session_id'),
         bet_type=Value(None, output_field=CharField()),
@@ -68,8 +71,8 @@ def _bet_rows(user):
 def history(user, game=None):
     """The player's settled games, newest first, as dicts with the keys in COLUMNS."""
     parts = []
-    if game in (None, BLACKJACK):
-        parts.append(_round_rows(user))
+    if game in (None, *ROUND_GAMES):
+        parts.append(_round_rows(user, game))
     if game in (None, RACING):
         parts.append(_bet_rows(user))
     first, *rest = parts
@@ -80,8 +83,8 @@ def summary(user, game=None):
     """Number of games, wins, win rate and chips staked, paid out and won or lost overall."""
     totals = {'games': 0, 'wins': 0, 'staked': 0, 'paid_out': 0}
     sources = []
-    if game in (None, BLACKJACK):
-        sources.append((_rounds(user), 'stake', Q(result__in=WINNING_RESULTS)))
+    if game in (None, *ROUND_GAMES):
+        sources.append((_rounds(user, game), 'stake', Q(result__in=WINNING_RESULTS)))
     if game in (None, RACING):
         sources.append((_bets(user), 'amount', Q(status=Bet.Status.WON)))
     for queryset, stake, won in sources:
@@ -103,7 +106,7 @@ def summary(user, game=None):
 
 def entry_view(row):
     """One history row in the shape of the API: the game-specific fields go to `details`."""
-    if row['game'] == BLACKJACK:
+    if row['game'] in ROUND_GAMES:
         details = {'session_id': row['ref_id'], 'round_no': row['round_no']}
     else:
         details = {'race_id': row['ref_id'], 'bet_type': row['bet_type'], 'horse': row['horse'], 'odds': float(row['odds'])}

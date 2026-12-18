@@ -142,7 +142,7 @@ class HistoryApiTests(APITestCase):
         self.assertEqual((blackjack['summary']['games'], blackjack['summary']['net']), (1, 100))
 
     def test_an_unknown_game_is_rejected(self):
-        response = self.client.get(URL, {'game': 'makao'})
+        response = self.client.get(URL, {'game': 'poker'})
 
         self.assertEqual(response.status_code, 400)
         self.assertIn('game', response.json())
