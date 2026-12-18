@@ -3,10 +3,10 @@ info:
   title: ZeroRisk API – makao
   version: 1.0.0
   description: |
-    Contract for the makao endpoints (SCRUM-128). The generated schema (`/api/schema/`)
+    Contract for the makao endpoints (SCRUM-128, SCRUM-129). The generated schema (`/api/schema/`)
     must match this file.
 
-    A player has at most one open game against 1 to 3 bots (EASY or MEDIUM). The entry fee
+    A player has at most one open game against 1 to 3 bots (EASY, MEDIUM or HARD). The entry fee
     is paid when the game starts (a `bet` transaction); every bot puts in the same fee, so
     the pool is `fee * (bots + 1)` and the winner takes all of it (a `win` transaction).
     The whole game is one round in the history. Leaving a game that is not over loses the fee.
@@ -232,8 +232,11 @@ components:
           type: string
     Difficulty:
       type: string
-      enum: [easy, medium]
-      description: EASY plays random legal cards and sometimes forgets Makao; MEDIUM plays by simple rules and never forgets it.
+      enum: [easy, medium, hard]
+      description: >-
+        EASY plays random legal cards and sometimes forgets Makao; MEDIUM plays by simple rules and
+        never forgets it; HARD searches the game with ISMCTS (information set Monte Carlo tree
+        search) and answers a request a little slower, about 0.1 s per bot move.
     StartRequest:
       type: object
       required: [fee]

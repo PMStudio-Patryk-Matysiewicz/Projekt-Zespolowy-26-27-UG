@@ -294,6 +294,26 @@ class MakaoGame:
             'log': list(self.log),
         }
 
+    def clone(self, seed=None):
+        """An independent copy of the game. A new `seed` makes later reshuffles unpredictable, which
+        a search needs: the real seed would reveal the order of the cards after the next reshuffle."""
+        game = MakaoGame.__new__(MakaoGame)
+        game.players = self.players
+        game.seed = self.seed if seed is None else seed
+        game.shuffle_no = self.shuffle_no
+        game.turn = self.turn
+        game.penalty = self.penalty
+        game.skip = self.skip
+        game.waiting = dict(self.waiting)
+        game.demand = dict(self.demand) if self.demand else None
+        game.winner = self.winner
+        game.move_no = self.move_no
+        game.log = list(self.log)
+        game.hands = {p: list(h) for p, h in self.hands.items()}
+        game.discard = list(self.discard)
+        game.pile = list(self.pile)
+        return game
+
     def to_dict(self):
         return {
             'players': self.players,

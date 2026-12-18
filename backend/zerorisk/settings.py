@@ -210,6 +210,5 @@ SPECTACULAR_SETTINGS = {
         'RacingBetStatusEnum': 'racing.models.Bet.Status',
         'RacingBetTypeEnum': 'racing.models.Bet.Type',
         'BotDifficultyEnum': 'blackjack.services.BOT_DIFFICULTIES',
-        'MakaoBotDifficultyEnum': 'makao.services.BOT_DIFFICULTIES',
     },
 }

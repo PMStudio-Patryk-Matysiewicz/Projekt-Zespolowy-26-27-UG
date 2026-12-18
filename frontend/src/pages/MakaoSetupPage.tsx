@@ -19,7 +19,7 @@ type Check = 'checking' | 'open-game' | 'no-game'
 const BOT_COUNTS = Array.from({ length: MAX_BOTS - MIN_BOTS + 1 }, (_, i) => MIN_BOTS + i) // 1–3
 const FEE_PRESETS = [100, 250, 500, 1000]
 
-// Set up a Makao game: the entry fee, how many bots (1–3) and their level (EASY or MEDIUM).
+// Set up a Makao game: the entry fee, how many bots (1–3) and their level (EASY, MEDIUM or HARD).
 // A player who already has a game in progress goes straight back to it.
 export default function MakaoSetupPage() {
   const navigate = useNavigate()

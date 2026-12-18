@@ -292,3 +292,25 @@ class EndOfGameTests(TestCase):
         self.assertNotIn('8S', str(view))
         self.assertEqual(view['actions']['play'], ['5D'])
         self.assertEqual(game.view_for('b')['actions'], {'play': [], 'draw': False, 'wait': False})
+
+
+class CloneTests(TestCase):
+    def test_a_clone_is_equal_and_independent(self):
+        game = MakaoGame(['a', 'b', 'c'], seed=5)
+        game.draw('a')
+        copy = game.clone()
+        self.assertEqual(copy.to_dict(), game.to_dict())
+        copy.draw('b')
+        copy.hands['c'].clear()
+        copy.demand = {'kind': 'suit', 'value': 'S'}
+        self.assertEqual(len(game.hands['b']), 5)
+        self.assertEqual(len(game.hands['c']), 5)
+        self.assertIsNone(game.demand)
+        self.assertNotEqual(copy.to_dict(), game.to_dict())
+
+    def test_a_new_seed_changes_only_the_reshuffles(self):
+        game = MakaoGame(['a', 'b'], seed=5)
+        copy = game.clone(seed=99)
+        self.assertEqual(copy.hands, game.hands)
+        self.assertEqual(copy.pile, game.pile)
+        self.assertEqual((copy.seed, game.seed), (99, 5))

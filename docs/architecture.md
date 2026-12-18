@@ -9,7 +9,7 @@ Elementy zaplanowane, ale niezrealizowane w v1.0, zostały w dokumencie i są oz
 
 - Wyścigi są **na żądanie**: gracz tworzy wyścig, widzi konie i kursy, obstawia, a serwer od razu liczy wynik (z seeda). Frontend tylko animuje gotowy przebieg.
 - Waluta to całe **żetony** (liczby całkowite, bez groszy). Nowy gracz dostaje startową pulę 5000 żetonów, potem bonus dzienny 500 żetonów (raz na dzień kalendarzowy w strefie Europe/Warsaw).
-- **Makao** (gracz kontra 1–3 boty, wpisowe do puli, wygrany zabiera pulę) – **w v1.0**: silnik `MakaoGame`, boty EASY i MEDIUM, `MakaoService`, API `/api/makao/*` i ekran. Poziom HARD (ISMCTS) jest poza zakresem v1.0. Zasady są uproszczone (patrz 4.1).
+- **Makao** (gracz kontra 1–3 boty, wpisowe do puli, wygrany zabiera pulę) – **w v1.0**: silnik `MakaoGame`, boty EASY, MEDIUM i HARD (ISMCTS), `MakaoService`, API `/api/makao/*` i ekrany. Zasady są uproszczone (patrz 4.1).
 - Ranking jest liczony z danych (saldo portfela), bez osobnej tabeli: 20 graczy z największym saldem, dostępny także bez logowania.
 
 ## Ustalenia – wyścigi konne
@@ -39,9 +39,8 @@ Elementy zaplanowane, ale niezrealizowane w v1.0, zostały w dokumencie i są oz
 - Bez płatnych API i bez LLM. Wszystko liczy się lokalnie w `game_engine`, na zwykłym CPU.
 - **Blackjack w v1.0 – podręcznikowa podstawowa strategia + liczenie Hi-Lo.** Decyzje z tabeli podstawowej strategii dla 6 talii i krupiera stającego na miękkim 17, stawka MEDIUM z true count.
 - **Blackjack – Q-learning (uczenie ze wzmocnieniem)** – poziom HARD (SCRUM-127). Agent trenuje offline (skrypt, 10 mln rozdań w `BlackjackGame`) i zapisuje tabelę Q do JSON. W runtime bot tylko ją odczytuje. Na prezentację: heatmapa strategii wyuczonej przez AI obok podręcznikowej podstawowej strategii + krzywa uczenia (`docs/presentation/img/`).
-- **Makao – ISMCTS (Information Set Monte Carlo Tree Search)** – **poza zakresem v1.0 / praca na przyszłość.** Bez treningu i danych: przed ruchem bot losuje możliwe karty przeciwników zgodnie z tym, co widział, rozgrywa wiele symulacji i wybiera najlepszy ruch. Poziom trudności = liczba iteracji. Na prezentację: turniej botów (Random vs Heurystyka vs ISMCTS) z tabelą win-rate.
+- **Makao – ISMCTS (Information Set Monte Carlo Tree Search)** – poziom HARD (SCRUM-129). Bez treningu i danych: przed ruchem bot losuje możliwe karty przeciwników zgodnie z tym, co widział, rozgrywa wiele symulacji i wybiera najbardziej odwiedzany ruch (4.2). Na prezentację: turniej botów (EASY vs MEDIUM vs HARD) z tabelą win-rate w `docs/presentation/makao-tournament.md`.
 - Komentarze botów przy stole z puli szablonów tekstowych (bez AI) – **poza zakresem v1.0 / praca na przyszłość**.
-- Szacowany nakład prac na przyszłość: ISMCTS ~20–25 h, turniej i wykresy ~5 h.
 
 ---
 
@@ -500,7 +499,7 @@ classDiagram
 
 `view_for(seat)` zwraca to, co widzi gracz na danym miejscu: zakryta karta krupiera pozostaje ukryta do rozliczenia rundy. Licznik Hi-Lo botów jest aktualizowany w serwisie dopiero po rozliczeniu, ze wszystkich kart pokazanych w rundzie – boty liczą tylko to, co widziałby człowiek przy stole.
 
-**Makao** (`game_engine/makao.py`) to osobna klasa `MakaoGame`, bez wspólnej bazy z blackjackiem: talia 52 kart, stos kart odrzuconych, kary za karty bojowe, żądania figury i koloru, zapis stanu do JSON (`to_dict` / `from_dict`) i `view_for(gracz)`, który pokazuje tylko własną rękę i liczbę kart rywali. Tasowanie wynika z seeda (jak w `Shoe`). Zasady po uproszczeniach: pięć kart na start, zagrać można kartę w kolorze lub figurze karty na stosie, a kilka kart jednej figury naraz; 2 i 3 (oraz król kier i król pik, po 5) dają karne karty, które można przebić kolejną kartą bojową; 4 zatrzymuje następnego gracza na jedną kolejkę za każdą czwórkę; walet żąda figury od 5 do 10 przez jedno okrążenie; as żąda koloru; dama pasuje na wszystko i wszystko na nią; kto zostawia jedną kartę, mówi „makao”, a kto zapomni, dobiera 5; kto pierwszy zagra ostatnią kartę, wygrywa (także funkcyjną). Dobrana karta nie jest zagrywana od razu. Gdy talia się skończy, stos odrzuconych (bez wierzchniej karty) jest tasowany na nowo. **Poza zakresem v1.0 / praca na przyszłość:** wspólna abstrakcja gier karcianych (`CardGame`), `clone()` dla ISMCTS i wzorzec Observer (`CardObserver`).
+**Makao** (`game_engine/makao.py`) to osobna klasa `MakaoGame`, bez wspólnej bazy z blackjackiem: talia 52 kart, stos kart odrzuconych, kary za karty bojowe, żądania figury i koloru, zapis stanu do JSON (`to_dict` / `from_dict`) i `view_for(gracz)`, który pokazuje tylko własną rękę i liczbę kart rywali. Tasowanie wynika z seeda (jak w `Shoe`). Zasady po uproszczeniach: pięć kart na start, zagrać można kartę w kolorze lub figurze karty na stosie, a kilka kart jednej figury naraz; 2 i 3 (oraz król kier i król pik, po 5) dają karne karty, które można przebić kolejną kartą bojową; 4 zatrzymuje następnego gracza na jedną kolejkę za każdą czwórkę; walet żąda figury od 5 do 10 przez jedno okrążenie; as żąda koloru; dama pasuje na wszystko i wszystko na nią; kto zostawia jedną kartę, mówi „makao”, a kto zapomni, dobiera 5; kto pierwszy zagra ostatnią kartę, wygrywa (także funkcyjną). Dobrana karta nie jest zagrywana od razu. Gdy talia się skończy, stos odrzuconych (bez wierzchniej karty) jest tasowany na nowo. `clone(seed)` daje niezależną kopię gry dla ISMCTS (nowe ziarno sprawia, że kolejne tasowania są nieprzewidywalne). **Poza zakresem v1.0 / praca na przyszłość:** wspólna abstrakcja gier karcianych (`CardGame`) i wzorzec Observer (`CardObserver`).
 
 ### 4.2. `game_engine` – boty blackjacka
 
@@ -603,7 +602,7 @@ classDiagram
 
 #### Boty makao i plany na przyszłość
 
-Boty makao (`game_engine/makao_bots.py`) mają wspólny kształt: `choose(game, player)` zwraca ruch (`play`, `draw` albo `wait`), a losowość pochodzi z RNG zasianego seedem gry i numerem ruchu, więc ta sama partia daje te same ruchy botów. `RandomMakaoBot` (EASY) i `HeuristicMakaoBot` (MEDIUM) są w v1.0; `ISMCTSMakaoBot`, `BotFactory` i `BotTournament` na diagramie poniżej to plan na przyszłość.
+Boty makao (`game_engine/makao_bots.py`) mają wspólny kształt: `choose(game, player)` zwraca ruch (`play`, `draw` albo `wait`), a losowość pochodzi z RNG zasianego seedem gry i numerem ruchu, więc ta sama partia daje te same ruchy botów. `RandomMakaoBot` (EASY), `HeuristicMakaoBot` (MEDIUM) i `IsmctsMakaoBot` (HARD, `game_engine/makao_ismcts.py`) są w v1.0, a fabryką jest funkcja `make_bot`. Turniej botów to `game_engine/makao_tournament.py`. Diagram poniżej to projekt wyjściowy: `BotFactory` i wspólny interfejs `BotStrategy` pozostają planem na przyszłość.
 
 ```mermaid
 classDiagram
@@ -656,11 +655,11 @@ classDiagram
 | --- | --- | --- |
 | EASY | w v1.0 (`BlackjackBot`, stała stawka) | w v1.0 (`RandomMakaoBot`: losowa legalna karta, czasem zapomina o „makao”) |
 | MEDIUM | w v1.0 (`BlackjackBot`, stawka z Hi-Lo) | w v1.0 (`HeuristicMakaoBot`: zawsze gra, jeśli może, przebija kary, żąda figury lub koloru, który ma w ręce) |
-| HARD | jest (`BlackjackBot`, stawka z Hi-Lo, decyzje z `QTablePolicy`) | poza v1.0 (`ISMCTSMakaoBot`) |
+| HARD | jest (`BlackjackBot`, stawka z Hi-Lo, decyzje z `QTablePolicy`) | w v1.0 (`IsmctsMakaoBot`: ISMCTS, 250 iteracji na ruch) |
 
 **Q-learning (blackjack)** jest opisany wyżej (Boty HARD).
 
-**ISMCTS (makao).** Bot widzi tylko swoją rękę, więc w każdej iteracji losuje („determinizuje”) karty przeciwników spośród kart, które mogą u nich być, i rozgrywa partię na kopii gry (`MakaoGame.clone()`). Ruch wybierany jest wg UCB1 w drzewie wspólnym dla wszystkich determinizacji. Czas ruchu kontrolujemy liczbą iteracji (np. 200 / 1000 / 3000).
+**ISMCTS (makao, SCRUM-129).** Bot widzi tylko swoją rękę, stos kart odrzuconych i liczbę kart rywali, więc w każdej iteracji **determinizuje** grę: tasuje karty, których nie widzi (ręce rywali i talię), rozdaje je na nowo przy zachowaniu liczby kart na ręce i rozgrywa partię na kopii (`MakaoGame.clone()` z nowym ziarnem, żeby bot nie znał kolejności po następnym tasowaniu). Iteracja idzie jednym drzewem wspólnym dla wszystkich determinizacji: węzeł to ciąg ruchów, a nie ukryty stan, więc statystyki sumują się z wielu światów. Ruch wybierany jest wg UCB1, w którym zamiast liczby odwiedzin rodzica jest liczba przypadków, gdy dany ruch był dozwolony (w części światów jest nielegalny). Co iterację dochodzi jeden węzeł, partia jest dogrywana losową polityką (do 36 ruchów, potem ocena po liczbie kart na rękach), a wynik wraca w górę drzewa dla gracza, który wykonał dany ruch. Bot gra najczęściej odwiedzony ruch korzenia, nigdy nie zapomina o „makao”, a RNG jest zasiany seedem gry i numerem ruchu, więc ta sama partia daje te same ruchy. Jeden ruch to około 0,1 s przy 250 iteracjach. W turnieju (120 partii na pojedynek, miejsca rotowane) wyniki są w `docs/presentation/makao-tournament.md`; skrypt: `python -m game_engine.makao_tournament`. Poziom trudności można zmieniać liczbą iteracji.
 
 **`BotTournament`** rozgrywałby serię partii bot vs bot i zwracał statystyki (win-rate, średni wynik) – do testów i na prezentację.
 
@@ -932,7 +931,7 @@ Wszystkie endpointy zwracają JSON. Uwierzytelnianie to sesja Django (ciasteczko
 | `POST /api/blackjack/table/bet` | `blackjack` | gracz | stawka i rozdanie |
 | `POST /api/blackjack/table/{hit,stand,double,split}` | `blackjack` | gracz | ruch na ręce, która ma turę |
 | `POST /api/blackjack/table/leave` | `blackjack` | gracz | zamknięcie stołu między rundami |
-| `GET`, `POST /api/makao/game` | `makao` | gracz | stan otwartej partii / start partii (`fee` od 100 do 1000, `bot_count` od 1 do 3, `difficulty` easy lub medium); wpisowe schodzi w tej samej transakcji |
+| `GET`, `POST /api/makao/game` | `makao` | gracz | stan otwartej partii / start partii (`fee` od 100 do 1000, `bot_count` od 1 do 3, `difficulty` easy, medium lub hard); wpisowe schodzi w tej samej transakcji |
 | `POST /api/makao/game/play` | `makao` | gracz | zagranie jednej lub kilku kart tej samej figury (`cards`, `demand` po walecie lub asie, `makao`); w odpowiedzi są też ruchy botów |
 | `POST /api/makao/game/{draw,wait}` | `makao` | gracz | dobranie karty lub kary / czekanie po czwórce |
 | `POST /api/makao/game/leave` | `makao` | gracz | zamknięcie partii; wyjście przed końcem traci wpisowe |
@@ -976,7 +975,6 @@ Strony gracza są za `ProtectedRoute` – niezalogowany użytkownik trafia na lo
 
 | Element | Gdzie opisany |
 | --- | --- |
-| Boty makao: `ISMCTSMakaoBot` (poziom HARD), turniej botów | Ustalenia – AI botów, 4.2 |
 | `BotFactory` i wspólny interfejs `BotStrategy` | 4.2, 4.4 |
 | Wzorzec Observer dla odkrytych kart (`CardObserver`) | 4.1 |
 | Tryb treningu liczenia kart | Ustalenia – blackjack, 2.2, 4.2 |

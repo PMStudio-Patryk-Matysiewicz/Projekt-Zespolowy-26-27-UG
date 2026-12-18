@@ -62,6 +62,14 @@ class StartGameTests(TestCase):
         self.assertEqual(view['turn'], 'player')
         self.assertEqual(view['phase'], 'playing')
 
+    def test_hard_bots_answer_the_move_of_the_player(self):
+        session = start_player_first(self.user, bot_count=3, difficulty='hard')
+        self.assertEqual(session.bot_difficulty, 'hard')
+        draw_cards(self.user)
+        self.assertIn(game_view(get_game(self.user))['turn'], ('player', None))
+        actors = {move.actor for move in session.rounds.get().moves.all()}
+        self.assertTrue({'bot-1', 'bot-2', 'bot-3'} <= actors)
+
     def test_bots_that_start_play_before_the_player(self):
         # Seed 1 with two players gives the turn to bot-1; it plays or draws, then it is the player's turn.
         with patch('makao.services.secrets.randbits', return_value=1):
@@ -73,7 +81,7 @@ class StartGameTests(TestCase):
     def test_invalid_start_changes_nothing(self):
         for fee, bots, difficulty, error in [
             (99, 1, 'easy', InvalidFee), (1001, 1, 'easy', InvalidFee),
-            (100, 0, 'easy', InvalidBots), (100, 4, 'easy', InvalidBots), (100, 1, 'hard', InvalidBots),
+            (100, 0, 'easy', InvalidBots), (100, 4, 'easy', InvalidBots), (100, 1, 'impossible', InvalidBots),
         ]:
             with self.subTest(fee=fee, bots=bots, difficulty=difficulty), self.assertRaises(error):
                 start_game(self.user, fee, bots, difficulty)

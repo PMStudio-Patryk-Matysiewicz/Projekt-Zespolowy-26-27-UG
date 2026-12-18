@@ -3,7 +3,7 @@ import { api } from './client'
 // Contract: docs/api/makao.yaml. The game is MakaoGame.view_for('player') plus a few fields of
 // GAME_SESSION: the player sees their own hand and only the number of cards of the others.
 //
-// - One open game per player, against 1-3 bots (EASY or MEDIUM). The entry fee is taken when the
+// - One open game per player, against 1-3 bots (EASY, MEDIUM or HARD). The entry fee is taken when the
 //   game starts; every bot puts in the same fee, so the pool is fee * (bots + 1) and the winner
 //   takes all of it.
 // - Bots play on the server: the answer to the player's move already has the moves of the bots
@@ -15,7 +15,7 @@ import { api } from './client'
 export type CardCode = string
 
 export type MakaoPhase = 'playing' | 'finished'
-export type MakaoDifficulty = 'easy' | 'medium'
+export type MakaoDifficulty = 'easy' | 'medium' | 'hard'
 
 export type MakaoPlayer = {
   id: string // 'player' is the logged-in player; 'bot-1', 'bot-2', 'bot-3' are bots, in turn order

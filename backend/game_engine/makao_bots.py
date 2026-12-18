@@ -10,10 +10,11 @@ from collections import Counter
 
 from .cards import Card, Rank, Suit
 from .makao import DEMAND_RANKS, penalty_of
+from .makao_ismcts import HARD, IsmctsMakaoBot
 
 EASY = 'easy'
 MEDIUM = 'medium'
-DIFFICULTIES = (EASY, MEDIUM)
+DIFFICULTIES = (EASY, MEDIUM, HARD)
 
 EASY_FORGETS_MAKAO = 0.3
 EASY_PLAY_CHANCE = 0.85
@@ -107,7 +108,7 @@ class HeuristicMakaoBot:
         return rng.choice(list(Suit)).value
 
 
-BOTS = {EASY: RandomMakaoBot, MEDIUM: HeuristicMakaoBot}
+BOTS = {EASY: RandomMakaoBot, MEDIUM: HeuristicMakaoBot, HARD: IsmctsMakaoBot}
 
 
 def make_bot(difficulty):
