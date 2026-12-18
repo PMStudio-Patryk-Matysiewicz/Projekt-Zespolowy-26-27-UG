@@ -45,7 +45,16 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const value = useMemo<AuthContextValue>(() => ({ ...state, logIn, register, logOut }), [state, logIn, register, logOut])
+  const setDisplayName = useCallback((displayName: string) => {
+    setState((current) =>
+      current.status === 'authenticated' ? { ...current, player: { ...current.player, display_name: displayName } } : current,
+    )
+  }, [])
+
+  const value = useMemo<AuthContextValue>(
+    () => ({ ...state, logIn, register, logOut, setDisplayName }),
+    [state, logIn, register, logOut, setDisplayName],
+  )
 
   return <AuthContext value={value}>{children}</AuthContext>
 }

@@ -4,6 +4,7 @@
 const chips = new Intl.NumberFormat('pl-PL', { useGrouping: 'always' })
 const dayMonth = new Intl.DateTimeFormat('pl-PL', { day: '2-digit', month: '2-digit' })
 const time = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' })
+const fullDate = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export function formatChips(amount: number): string {
   return chips.format(amount)
@@ -19,6 +20,11 @@ export function formatSignedChips(amount: number): string {
 // "19.10, 13:02"
 export function formatDateTime(date: Date): string {
   return `${dayMonth.format(date)}, ${time.format(date)}`
+}
+
+// "3 listopada 2026"
+export function formatFullDate(date: Date): string {
+  return fullDate.format(date)
 }
 
 // "09:15"

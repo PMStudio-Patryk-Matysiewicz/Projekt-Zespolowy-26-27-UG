@@ -12,6 +12,8 @@ export type AuthContextValue = AuthState & {
   logIn: (credentials: LoginRequest) => Promise<void>
   register: (data: RegisterRequest) => Promise<void>
   logOut: () => Promise<void>
+  // After the profile changed the display name, so the top bar and the lobby greet the new one.
+  setDisplayName: (displayName: string) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
