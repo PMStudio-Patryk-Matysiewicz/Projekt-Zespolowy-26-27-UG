@@ -55,7 +55,7 @@ class BlackjackTableView(APIView):
         summary='Open a table at a seat from 1 to 5, with 0–4 bots',
         description=(
             'The bots take the lowest free seats and play automatically in seat order; EASY bots bet flat, '
-            'MEDIUM bots size the bet from the Hi-Lo true count.'
+            'MEDIUM and HARD bots size the bet from the Hi-Lo true count; HARD bots play from a Q-learning table.'
         ),
         request=OpenTableSerializer,
         responses={201: BlackjackTableSerializer, 409: DetailSerializer},
