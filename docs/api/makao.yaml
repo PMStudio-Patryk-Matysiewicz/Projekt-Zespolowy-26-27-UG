@@ -1,0 +1,395 @@
+openapi: 3.0.3
+info:
+  title: ZeroRisk API – makao
+  version: 1.0.0
+  description: |
+    Contract for the makao endpoints (SCRUM-128). The generated schema (`/api/schema/`)
+    must match this file.
+
+    A player has at most one open game against 1 to 3 bots (EASY or MEDIUM). The entry fee
+    is paid when the game starts (a `bet` transaction); every bot puts in the same fee, so
+    the pool is `fee * (bots + 1)` and the winner takes all of it (a `win` transaction).
+    The whole game is one round in the history. Leaving a game that is not over loses the fee.
+
+    The state lives in `GameSession.state` (JSONB), so `GET /api/makao/game` restores the
+    game after a page refresh. A finished game stays open until the player leaves it or
+    starts a new one, so the result screen can be shown.
+
+    Every endpoint needs a logged-in session (`sessionid` cookie); every POST also needs
+    the `X-CSRFToken` header. Amounts are whole chips. Cards are codes of rank and suit:
+    `5H`, `10S`, `QD` (ranks 2 to 10, J, Q, K, A; suits C, D, H, S).
+servers:
+  - url: /
+security:
+  - cookieAuth: []
+tags:
+  - name: makao
+paths:
+  /api/makao/game:
+    get:
+      operationId: makao_game_retrieve
+      summary: Get the player's open game
+      tags: [makao]
+      responses:
+        '200':
+          description: The open game as the player sees it (only the player's own hand is visible).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MakaoGame'
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoGame'
+    post:
+      operationId: makao_game_start
+      summary: Pay the entry fee and start a game against 1-3 bots
+      description: |
+        A random player starts; the bots that come first play at once, so the response
+        is always on the player's turn. A finished game is closed by starting a new one.
+      tags: [makao]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRequest'
+      responses:
+        '201':
+          description: The new game.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MakaoGame'
+        '400':
+          description: Fee outside `100`-`1000`, bot count outside 1-3, unknown difficulty or balance too low.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                fee: ['Za mało żetonów.']
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '409':
+          description: The player already has a game that is not over.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+              example:
+                detail: A makao game is already open.
+  /api/makao/game/play:
+    post:
+      operationId: makao_game_play
+      summary: Play one or more cards of the same rank
+      description: |
+        Only cards listed in `actions.play` can start a play; further cards of the same
+        rank may be added. A jack needs `demand` with a rank from 5 to 10, an ace needs
+        `demand` with a suit (C, D, H or S). Send `makao: true` when the play leaves one
+        card; forgetting it costs five cards. After a legal play the bots move until it
+        is the player's turn again or someone has won. A win is settled in the same
+        request: the pool is credited and the game moves to the `finished` phase.
+      tags: [makao]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayRequest'
+      responses:
+        '200':
+          description: The game after the play and the bots' answers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MakaoGame'
+        '400':
+          description: Not the player's turn, the card is not held or does not fit, or the demand is missing or wrong.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                cards: ['6D cannot be played now.']
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoGame'
+        '409':
+          $ref: '#/components/responses/GameOver'
+  /api/makao/game/draw:
+    post:
+      operationId: makao_game_draw
+      summary: Draw the pending penalty, or one card
+      description: The turn passes. Not allowed while a 4 is pending (wait or answer with a 4).
+      tags: [makao]
+      responses:
+        '200':
+          description: The game after the draw and the bots' answers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MakaoGame'
+        '400':
+          description: Not the player's turn, or a 4 is pending.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                detail: ['You have to wait or answer with a 4.']
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoGame'
+        '409':
+          $ref: '#/components/responses/GameOver'
+  /api/makao/game/wait:
+    post:
+      operationId: makao_game_wait
+      summary: Wait out a 4 played on the player
+      description: The player skips one turn for every 4 in the stack (`skip`).
+      tags: [makao]
+      responses:
+        '200':
+          description: The game after the bots' answers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MakaoGame'
+        '400':
+          description: Not the player's turn, or there is no 4 to wait for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                detail: ['There is nothing to wait for.']
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoGame'
+        '409':
+          $ref: '#/components/responses/GameOver'
+  /api/makao/game/leave:
+    post:
+      operationId: makao_game_leave
+      summary: Close the game
+      description: |
+        Leaving a game that is not over loses the entry fee (the round is closed as a `loss`
+        and the session becomes `abandoned`). Leaving a finished game only closes it.
+      tags: [makao]
+      responses:
+        '204':
+          description: The game is closed.
+        '403':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NoGame'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+  responses:
+    NotAuthenticated:
+      description: Not logged in, or the CSRF token is missing on a POST.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Detail'
+    NoGame:
+      description: The player has no open game.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Detail'
+          example:
+            detail: No open makao game.
+    GameOver:
+      description: The game is over; leave it or start a new one.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Detail'
+          example:
+            detail: The game is over. Leave it or start a new one.
+  schemas:
+    Detail:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+    ValidationError:
+      type: object
+      description: Field name to a list of messages.
+      additionalProperties:
+        type: array
+        items:
+          type: string
+    Difficulty:
+      type: string
+      enum: [easy, medium]
+      description: EASY plays random legal cards and sometimes forgets Makao; MEDIUM plays by simple rules and never forgets it.
+    StartRequest:
+      type: object
+      required: [fee]
+      properties:
+        fee:
+          type: integer
+          minimum: 100
+          maximum: 1000
+        bot_count:
+          type: integer
+          minimum: 1
+          maximum: 3
+          default: 1
+        difficulty:
+          $ref: '#/components/schemas/Difficulty'
+    PlayRequest:
+      type: object
+      required: [cards]
+      properties:
+        cards:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+          description: Cards of one rank, the one that fits the pile first.
+        demand:
+          type: string
+          nullable: true
+          description: 'Jack: the demanded rank (5-10). Ace: the demanded suit (C, D, H or S).'
+        makao:
+          type: boolean
+          default: false
+          description: Say Makao when one card is left; forgetting it costs 5 cards.
+    Player:
+      type: object
+      required: [id, cards]
+      properties:
+        id:
+          type: string
+          description: '`player` for the logged-in player, `bot-1`, `bot-2`, `bot-3` for bots, in turn order.'
+        cards:
+          type: integer
+          description: Number of cards in hand.
+    Demand:
+      type: object
+      required: [kind, value]
+      properties:
+        kind:
+          type: string
+          enum: [rank, suit]
+        value:
+          type: string
+        turns_left:
+          type: integer
+          description: Only for a rank demand (a jack), the turns until it expires.
+    Actions:
+      type: object
+      required: [play, draw, wait]
+      properties:
+        play:
+          type: array
+          items:
+            type: string
+          description: Cards that may start a play now; empty when it is not the player's turn.
+        draw:
+          type: boolean
+        wait:
+          type: boolean
+          description: True when a 4 was played on the player.
+    Result:
+      type: object
+      required: [won, payout, net]
+      properties:
+        won:
+          type: boolean
+        payout:
+          type: integer
+          description: The whole pool for the winner, otherwise 0.
+        net:
+          type: integer
+          description: payout - fee.
+    MakaoGame:
+      type: object
+      required: [id, bot_difficulty, fee, pool, balance, phase, players, hand, top, pile, turn, penalty, skip, demand, actions, winner, log, result]
+      properties:
+        id:
+          type: integer
+        bot_difficulty:
+          $ref: '#/components/schemas/Difficulty'
+        fee:
+          type: integer
+        pool:
+          type: integer
+          description: fee * (bots + 1).
+        balance:
+          type: integer
+        phase:
+          type: string
+          enum: [playing, finished]
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/Player'
+        hand:
+          type: array
+          items:
+            type: string
+        top:
+          type: string
+          description: The top card of the discard pile.
+        pile:
+          type: integer
+          description: Cards left in the draw pile.
+        turn:
+          type: string
+          nullable: true
+          description: Who moves; null when the game is over.
+        penalty:
+          type: integer
+          description: Cards the next draw takes (2, 3 and black kings stack); 0 when nothing is pending.
+        skip:
+          type: integer
+          description: Turns the player has to wait because of 4s.
+        demand:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Demand'
+        actions:
+          $ref: '#/components/schemas/Actions'
+        winner:
+          type: string
+          nullable: true
+        log:
+          type: array
+          description: The last moves, oldest first.
+          items:
+            type: object
+            required: [player, action]
+            properties:
+              player:
+                type: string
+              action:
+                type: string
+                enum: [play, draw, wait, waits, makao, forgot-makao, win]
+              cards:
+                type: array
+                items:
+                  type: string
+              demand:
+                type: string
+              count:
+                type: integer
+              turns:
+                type: integer
+        result:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Result'

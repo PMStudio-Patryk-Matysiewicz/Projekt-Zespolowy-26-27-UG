@@ -9,7 +9,7 @@ Elementy zaplanowane, ale niezrealizowane w v1.0, zostały w dokumencie i są oz
 
 - Wyścigi są **na żądanie**: gracz tworzy wyścig, widzi konie i kursy, obstawia, a serwer od razu liczy wynik (z seeda). Frontend tylko animuje gotowy przebieg.
 - Waluta to całe **żetony** (liczby całkowite, bez groszy). Nowy gracz dostaje startową pulę 5000 żetonów, potem bonus dzienny 500 żetonów (raz na dzień kalendarzowy w strefie Europe/Warsaw).
-- **Makao** (gracz kontra 1–3 boty, wpisowe do puli, wygrany zabiera pulę) – **Poza zakresem v1.0 / praca na przyszłość**. Model danych ma już na nie miejsce (`GAME_SESSION.game_type = makao`), ale nie ma silnika, serwisu, API ani ekranu.
+- **Makao** (gracz kontra 1–3 boty, wpisowe do puli, wygrany zabiera pulę) – **w v1.0**: silnik `MakaoGame`, boty EASY i MEDIUM, `MakaoService`, API `/api/makao/*` i ekran. Poziom HARD (ISMCTS) jest poza zakresem v1.0. Zasady są uproszczone (patrz 4.1).
 - Ranking jest liczony z danych (saldo portfela), bez osobnej tabeli: 20 graczy z największym saldem, dostępny także bez logowania.
 
 ## Ustalenia – wyścigi konne
@@ -41,7 +41,7 @@ Elementy zaplanowane, ale niezrealizowane w v1.0, zostały w dokumencie i są oz
 - **Blackjack – Q-learning (uczenie ze wzmocnieniem)** – poziom HARD (SCRUM-127). Agent trenuje offline (skrypt, 10 mln rozdań w `BlackjackGame`) i zapisuje tabelę Q do JSON. W runtime bot tylko ją odczytuje. Na prezentację: heatmapa strategii wyuczonej przez AI obok podręcznikowej podstawowej strategii + krzywa uczenia (`docs/presentation/img/`).
 - **Makao – ISMCTS (Information Set Monte Carlo Tree Search)** – **poza zakresem v1.0 / praca na przyszłość.** Bez treningu i danych: przed ruchem bot losuje możliwe karty przeciwników zgodnie z tym, co widział, rozgrywa wiele symulacji i wybiera najlepszy ruch. Poziom trudności = liczba iteracji. Na prezentację: turniej botów (Random vs Heurystyka vs ISMCTS) z tabelą win-rate.
 - Komentarze botów przy stole z puli szablonów tekstowych (bez AI) – **poza zakresem v1.0 / praca na przyszłość**.
-- Szacowany nakład prac na przyszłość: ISMCTS ~20–25 h (plus samo makao), turniej i wykresy ~5 h.
+- Szacowany nakład prac na przyszłość: ISMCTS ~20–25 h, turniej i wykresy ~5 h.
 
 ---
 
@@ -81,7 +81,7 @@ Zasada: `game_engine` nie importuje niczego z Django. Django apps odpowiadają z
 | `blackjack` | `BlackjackService` i endpointy stołu (bez własnych modeli – używa `games`) |
 | `racing` | `Horse`, `Race`, `RaceEntry`, `RaceEvent`, `Bet`, `BetSelection`, `RacingService` i endpointy wyścigów; migracja z 12 końmi (po 4 na styl biegu) |
 | `leaderboard` | ranking top 20 (bez własnych modeli – czyta portfele) |
-| `makao` | **Poza zakresem v1.0 / praca na przyszłość** |
+| `makao` | `MakaoService` i endpointy gry `/api/makao/game*` (bez własnych modeli – używa `games`) |
 
 Wdrożenie:
 
@@ -134,7 +134,7 @@ flowchart LR
 
     subgraph zr["ZeroRisk – rozgrywka"]
         uc_bj(["Zagraj w blackjacka"])
-        uc_makao(["Zagraj w makao<br/>(poza v1.0)"])
+        uc_makao(["Zagraj w makao"])
         uc_race(["Obstaw wyścig konny"])
         uc_bet(["Postaw zakład / wpisowe"])
         uc_watch(["Obejrzyj przebieg wyścigu<br/>(ze zdarzeniami losowymi)"])
@@ -160,7 +160,7 @@ flowchart LR
     uc_makao --- bot
 
     classDef future stroke-dasharray: 5 5
-    class uc_makao,uc_train future
+    class uc_train future
 ```
 
 ### 2.3. Administracja
@@ -189,10 +189,10 @@ flowchart LR
 | --- | --- |
 | Gość | Niezalogowany użytkownik. Może się zarejestrować, zalogować i zobaczyć ranking. |
 | Gracz | Zalogowany użytkownik. Gra, obstawia, zarządza swoim kontem. |
-| Bot AI | Aktor drugorzędny (systemowy): gracze przy stole blackjacka, przeciwnicy w makao (poza v1.0). Krupier nie jest botem – jego ruchy wynikają z zasad. |
+| Bot AI | Aktor drugorzędny (systemowy): gracze przy stole blackjacka i przeciwnicy w makao. Krupier nie jest botem – jego ruchy wynikają z zasad. |
 | Administrator | Zarządza danymi przez panel Django Admin: użytkownicy, konie, wyścigi (z polami startowymi), zdarzenia i zakłady. Parametry gry (pula startowa, bonus, limity stawek, liczba żetonów botów) są w v1.0 stałymi w kodzie serwisów, a ich edycja z panelu jest **poza zakresem v1.0 / praca na przyszłość**. |
 
-W v1.0 każdy przypadek użycia poza makao, treningiem liczenia i konfiguracją parametrów ma endpoint API (sekcja 5). „Zarządzaj profilem” to w v1.0 odczyt i zmiana danych konta (`GET`, `PATCH /api/auth/profile`: nazwa wyświetlana) oraz zmiana hasła (`POST /api/auth/password`). Które przypadki mają już ekran we frontendzie, opisuje sekcja 6.
+W v1.0 każdy przypadek użycia poza treningiem liczenia i konfiguracją parametrów ma endpoint API (sekcja 5). „Zarządzaj profilem” to w v1.0 odczyt i zmiana danych konta (`GET`, `PATCH /api/auth/profile`: nazwa wyświetlana) oraz zmiana hasła (`POST /api/auth/password`). Które przypadki mają już ekran we frontendzie, opisuje sekcja 6.
 
 ---
 
@@ -251,7 +251,7 @@ erDiagram
     GAME_SESSION {
         bigint id PK
         bigint user_id FK
-        varchar game_type "blackjack; makao zarezerwowane (poza v1.0)"
+        varchar game_type "blackjack, makao"
         varchar status "active, finished, abandoned"
         varchar bot_difficulty "easy, medium, hard; NULL bez botów"
         smallint bot_count "0-4, liczba botów przy otwarciu stołu"
@@ -276,7 +276,7 @@ erDiagram
         int seq "kolejność ruchu"
         varchar actor "player lub bot-N (N = miejsce bota)"
         smallint hand_index "0, a po splicie 0 lub 1"
-        varchar action "bet, hit, stand, double, split; play, draw dla makao (poza v1.0)"
+        varchar action "bet, hit, stand, double, split; play, draw dla makao (czekanie na czwórkę to draw z payload wait)"
         jsonb payload "np. amount przy bet, double, split"
         timestamptz created_at
     }
@@ -347,7 +347,7 @@ Najważniejsze reguły integralności:
 - Bonus dzienny nie ma własnej kolumny: o tym, czy go odebrano, decyduje wpis `bonus` w ledgerze od północy w strefie Europe/Warsaw.
 - `RACE_ENTRY` ma `UNIQUE (race_id, horse_id)` oraz `UNIQUE (race_id, lane)`; `final_position` jest ustawione dokładnie wtedy, gdy `status = finished`.
 - `RACE.finished_at` jest ustawione dokładnie wtedy, gdy `status = finished`. `HORSE` ma statystyki w zakresie 1–100 (`CHECK`).
-- `GAME_ROUND` ma `UNIQUE (game_session_id, round_no)`; `payout`, `result` i `finished_at` są ustawiane razem przy rozliczeniu (`CHECK`). Blackjack ma wiele rund na sesję; makao (poza v1.0) miałoby jedną.
+- `GAME_ROUND` ma `UNIQUE (game_session_id, round_no)`; `payout`, `result` i `finished_at` są ustawiane razem przy rozliczeniu (`CHECK`). Blackjack ma wiele rund na sesję; makao ma jedną (cała partia, `stake` = wpisowe, `payout` = pula albo 0).
 - `GAME_MOVE` ma `UNIQUE (game_round_id, seq)`. Ruchy botów też są zapisywane (`actor = bot-<miejsce>`) – przydają się do historii, a w przyszłości do trybu treningu.
 - `GAME_SESSION`, `GAME_ROUND` i `GAME_MOVE` są w aplikacji `games`, wspólnej dla gier karcianych (w v1.0 tylko blackjack). Gracz ma najwyżej jedną sesję `active` danej gry (`UNIQUE (user_id, game_type) WHERE status = 'active'`); `finished_at` jest ustawione dokładnie wtedy, gdy sesja nie jest aktywna. `player_seat` jest w zakresie 1–5, a `bot_count` ≤ 4 (`CHECK`).
 - `BET` można postawić tylko na własny wyścig w statusie `open`. `BET.payout` zgadza się ze statusem (`CHECK`: `pending` – NULL, `won` – więcej niż 0, `lost` – 0).
@@ -500,7 +500,7 @@ classDiagram
 
 `view_for(seat)` zwraca to, co widzi gracz na danym miejscu: zakryta karta krupiera pozostaje ukryta do rozliczenia rundy. Licznik Hi-Lo botów jest aktualizowany w serwisie dopiero po rozliczeniu, ze wszystkich kart pokazanych w rundzie – boty liczą tylko to, co widziałby człowiek przy stole.
 
-**Poza zakresem v1.0 / praca na przyszłość:** wspólna abstrakcja gier karcianych (`CardGame` z `legal_moves`, `apply_move`, `winner`, `Player`, `Move`), `MakaoGame` (stos kart odrzuconych, kary za karty funkcyjne, żądania figury i koloru, `clone()` dla ISMCTS) oraz wzorzec Observer (`CardObserver` powiadamiany o każdej odkrytej karcie i o przetasowaniu). W v1.0 jest tylko blackjack, więc `BlackjackGame` nie ma klasy bazowej.
+**Makao** (`game_engine/makao.py`) to osobna klasa `MakaoGame`, bez wspólnej bazy z blackjackiem: talia 52 kart, stos kart odrzuconych, kary za karty bojowe, żądania figury i koloru, zapis stanu do JSON (`to_dict` / `from_dict`) i `view_for(gracz)`, który pokazuje tylko własną rękę i liczbę kart rywali. Tasowanie wynika z seeda (jak w `Shoe`). Zasady po uproszczeniach: pięć kart na start, zagrać można kartę w kolorze lub figurze karty na stosie, a kilka kart jednej figury naraz; 2 i 3 (oraz król kier i król pik, po 5) dają karne karty, które można przebić kolejną kartą bojową; 4 zatrzymuje następnego gracza na jedną kolejkę za każdą czwórkę; walet żąda figury od 5 do 10 przez jedno okrążenie; as żąda koloru; dama pasuje na wszystko i wszystko na nią; kto zostawia jedną kartę, mówi „makao”, a kto zapomni, dobiera 5; kto pierwszy zagra ostatnią kartę, wygrywa (także funkcyjną). Dobrana karta nie jest zagrywana od razu. Gdy talia się skończy, stos odrzuconych (bez wierzchniej karty) jest tasowany na nowo. **Poza zakresem v1.0 / praca na przyszłość:** wspólna abstrakcja gier karcianych (`CardGame`), `clone()` dla ISMCTS i wzorzec Observer (`CardObserver`).
 
 ### 4.2. `game_engine` – boty blackjacka
 
@@ -601,9 +601,9 @@ classDiagram
 
 ![Krzywa uczenia](presentation/img/qlearning-curve.svg)
 
-#### Boty – poza zakresem v1.0 / praca na przyszłość
+#### Boty makao i plany na przyszłość
 
-Planowany projekt botów dla makao i wspólnego interfejsu botów. Nic z tego diagramu nie istnieje w kodzie.
+Boty makao (`game_engine/makao_bots.py`) mają wspólny kształt: `choose(game, player)` zwraca ruch (`play`, `draw` albo `wait`), a losowość pochodzi z RNG zasianego seedem gry i numerem ruchu, więc ta sama partia daje te same ruchy botów. `RandomMakaoBot` (EASY) i `HeuristicMakaoBot` (MEDIUM) są w v1.0; `ISMCTSMakaoBot`, `BotFactory` i `BotTournament` na diagramie poniżej to plan na przyszłość.
 
 ```mermaid
 classDiagram
@@ -654,9 +654,9 @@ classDiagram
 
 | Poziom | Blackjack | Makao |
 | --- | --- | --- |
-| EASY | w v1.0 (`BlackjackBot`, stała stawka) | `RandomMakaoBot` |
-| MEDIUM | w v1.0 (`BlackjackBot`, stawka z Hi-Lo) | `HeuristicMakaoBot` |
-| HARD | jest (`BlackjackBot`, stawka z Hi-Lo, decyzje z `QTablePolicy`) | `ISMCTSMakaoBot` |
+| EASY | w v1.0 (`BlackjackBot`, stała stawka) | w v1.0 (`RandomMakaoBot`: losowa legalna karta, czasem zapomina o „makao”) |
+| MEDIUM | w v1.0 (`BlackjackBot`, stawka z Hi-Lo) | w v1.0 (`HeuristicMakaoBot`: zawsze gra, jeśli może, przebija kary, żąda figury lub koloru, który ma w ręce) |
+| HARD | jest (`BlackjackBot`, stawka z Hi-Lo, decyzje z `QTablePolicy`) | poza v1.0 (`ISMCTSMakaoBot`) |
 
 **Q-learning (blackjack)** jest opisany wyżej (Boty HARD).
 
@@ -850,9 +850,9 @@ Boty przy stole:
 
 `leaderboard.services.top_players` buduje ranking jednym zapytaniem po portfelach aktywnych kont: 20 największych sald, przy remisie wcześniej założony portfel; wiersz zalogowanego gracza jest oznaczony `is_current_player`.
 
-Historia gier (`GET /api/history`, aplikacja `games`) jest tylko dla zalogowanego gracza i zbiera rozliczone rundy blackjacka (`GAME_ROUND`) i rozliczone zakłady na wyścigi (`BET`) w jedną listę od najnowszych – jednym zapytaniem SQL z `UNION` po obu tabelach, więc sortowanie i stronicowanie robi baza. Stronicowanie: `page`, `page_size` (domyślnie 20, najwyżej 100), opcjonalny filtr `game=blackjack|racing`. Odpowiedź: `{summary: {games, wins, win_rate, staked, paid_out, net}, count, next, previous, results: [{game, id, played_at, stake, payout, result, details}]}`. `played_at` to chwila rozliczenia rundy albo biegu wyścigu, `result` przyjmuje wartości `win`, `loss`, `push`, `blackjack` (zakład wyścigowy: `win` albo `loss`), a `details` zawiera `session_id` i `round_no` dla blackjacka oraz `race_id`, `bet_type`, `horse` i `odds` dla wyścigu. Rundy w toku i zakłady `pending` nie trafiają na listę. `summary` liczy całą historię (z uwzględnieniem filtra `game`), nie tylko bieżącą stronę; `win_rate` to `wins / games`, a za wygraną uznajemy `win` i `blackjack`.
+Historia gier (`GET /api/history`, aplikacja `games`) jest tylko dla zalogowanego gracza i zbiera rozliczone rundy blackjacka i makao (`GAME_ROUND`) i rozliczone zakłady na wyścigi (`BET`) w jedną listę od najnowszych – jednym zapytaniem SQL z `UNION` po obu tabelach, więc sortowanie i stronicowanie robi baza. Stronicowanie: `page`, `page_size` (domyślnie 20, najwyżej 100), opcjonalny filtr `game=blackjack|makao|racing`. Odpowiedź: `{summary: {games, wins, win_rate, staked, paid_out, net}, count, next, previous, results: [{game, id, played_at, stake, payout, result, details}]}`. `played_at` to chwila rozliczenia rundy albo biegu wyścigu, `result` przyjmuje wartości `win`, `loss`, `push`, `blackjack` (zakład wyścigowy: `win` albo `loss`), a `details` zawiera `session_id` i `round_no` dla blackjacka i makao oraz `race_id`, `bet_type`, `horse` i `odds` dla wyścigu. Rundy w toku i zakłady `pending` nie trafiają na listę. `summary` liczy całą historię (z uwzględnieniem filtra `game`), nie tylko bieżącą stronę; `win_rate` to `wins / games`, a za wygraną uznajemy `win` i `blackjack`.
 
-**Poza zakresem v1.0 / praca na przyszłość:** `MakaoService` (`start(user, stake, bot_count, difficulty)`, `play(user, session_id, cards, demand)`, `draw(user, session_id)`, ruchy botów i rozliczenie puli) oraz `BotFactory` – w v1.0 `BlackjackService` tworzy `BlackjackBot` bezpośrednio.
+`MakaoService` (`backend/makao/services.py`) ma `start_game(user, fee, bot_count, difficulty)`, `play_cards`, `draw_cards`, `wait_turn`, `leave_game` i `game_view`. Wpisowe (100 do 1000 żetonów) jest pobierane jako transakcja `bet` w tej samej transakcji bazy, która zakłada partię; każdy bot wnosi wirtualnie tyle samo, więc pula to wpisowe razy (liczba botów + 1). Zwycięzca bierze całą pulę: gracz dostaje ją jedną transakcją `win`, a przy wygranej bota nic się już nie księguje, bo wpisowe zostało zapłacone na starcie. Partia to jedna runda w historii. Po zakończeniu sesja zostaje otwarta, żeby ekran mógł pokazać wynik; zamyka ją `leave_game` albo start nowej partii. Wyjście z partii w trakcie zamyka sesję jako `abandoned` i przegrywa wpisowe. Kontrakt jest w [docs/api/makao.yaml](api/makao.yaml). Boty grają od razu po każdym ruchu gracza w tej samej transakcji. Poza zakresem v1.0: `BotFactory` (serwisy tworzą boty bezpośrednio).
 
 ```mermaid
 classDiagram
@@ -966,8 +966,7 @@ Strony gracza są za `ProtectedRoute` – niezalogowany użytkownik trafia na lo
 
 | Element | Gdzie opisany |
 | --- | --- |
-| Makao: silnik (`MakaoGame`, wspólna klasa `CardGame`), `MakaoService`, API i ekran | Założenia, 4.1, 4.2, 4.4 |
-| Boty makao: `RandomMakaoBot`, `HeuristicMakaoBot`, `ISMCTSMakaoBot`, turniej botów | Ustalenia – AI botów, 4.2 |
+| Boty makao: `ISMCTSMakaoBot` (poziom HARD), turniej botów | Ustalenia – AI botów, 4.2 |
 | `BotFactory` i wspólny interfejs `BotStrategy` | 4.2, 4.4 |
 | Wzorzec Observer dla odkrytych kart (`CardObserver`) | 4.1 |
 | Tryb treningu liczenia kart | Ustalenia – blackjack, 2.2, 4.2 |
