@@ -1,0 +1,292 @@
+/* Header */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.left,
+.right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.backIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.titleIcon {
+  color: var(--color-accent);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.balance {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.coin {
+  align-self: center;
+  color: var(--color-gold);
+}
+
+.amount {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.unit {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.leaveConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: #f07a73;
+  font-size: 0.8125rem;
+}
+
+/* Opponents */
+.opponents {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opponent {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  min-width: 8rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 18%);
+}
+
+.opponent[aria-current='true'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px rgb(61 220 132 / 25%);
+}
+
+.opponentName {
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.opponentCount {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.fan {
+  display: flex;
+}
+
+.fan > * + * {
+  margin-left: -1.6rem;
+}
+
+.opponentWarning {
+  color: var(--color-gold);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* The piles in the middle */
+.center {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.pileBox {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.pileLabel {
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 12rem;
+}
+
+/* Log */
+.log {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.log li:last-child {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* The player's hand */
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 0 0.25rem;
+  list-style: none;
+}
+
+.cardButton {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.cardButton:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.cardButton:not(:disabled):hover {
+  transform: translateY(-4px);
+}
+
+.cardButton[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  transform: translateY(-12px);
+}
+
+.cardButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Controls under the hand */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0 0.25rem;
+}
+
+.makao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.makao input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+
+.pickerLabel {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+/* The end of the game */
+.result {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.resultTitle {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.won {
+  color: var(--color-accent);
+}
+
+.lost {
+  color: #f07a73;
+}
+
+.resultText {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
