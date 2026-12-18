@@ -50,7 +50,7 @@ describe('blackjack bots: setting up the table (screen 09)', () => {
     expect(screen.getByRole('radio', { name: '3' })).toBeChecked()
     expect(screen.getByRole('radio', { name: /MEDIUM/ })).toBeChecked()
     expect(screen.getByRole('radio', { name: /EASY/ })).not.toBeChecked()
-    expect(screen.getByRole('radio', { name: /HARD/ })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /HARD/ })).not.toBeChecked()
 
     // Seat 3 is the player's; the bots take 1, 2 and 4; seat 5 stays free.
     expect(screen.getByRole('radio', { name: 'Miejsce 3, Ty' })).toBeChecked()
@@ -86,6 +86,19 @@ describe('blackjack bots: setting up the table (screen 09)', () => {
     expect(JSON.parse(String(init!.body))).toEqual({ seat: 5, bot_count: 1, difficulty: 'easy' })
     expect(within(seat('Miejsce 1: Bot 1')).getByText('Bot 1 · 1 000')).toBeInTheDocument()
     expect(BOT_CHIPS).toBe(1000)
+  })
+
+  it('opens a table with HARD bots', async () => {
+    const api = blackjackServer(null)
+    await openSetup()
+
+    fireEvent.click(screen.getByRole('radio', { name: /HARD/ }))
+    expect(screen.getByText('Ty (miejsce 3) + 3 boty HARD')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Usiądź przy stole' }))
+
+    expect(await screen.findByText('3 boty: HARD')).toBeInTheDocument()
+    const [, init] = api.callsTo('/api/blackjack/table').find(([, init]) => init?.method === 'POST')!
+    expect(JSON.parse(String(init!.body))).toEqual({ seat: 3, bot_count: 3, difficulty: 'hard' })
   })
 })
 

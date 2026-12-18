@@ -17,6 +17,12 @@ export const botDifficulties: { id: BotDifficulty; label: string; description: s
     description: 'Podstawowa strategia, a stawka rośnie razem z true count (Hi-Lo).',
     tag: 'Liczą karty',
   },
+  {
+    id: 'hard',
+    label: 'HARD',
+    description: 'Strategia wyuczona przez Q-learning, a stawka rośnie z true count (Hi-Lo).',
+    tag: 'Q-learning',
+  },
 ]
 
 export function difficultyLabel(difficulty: BotDifficulty): string {

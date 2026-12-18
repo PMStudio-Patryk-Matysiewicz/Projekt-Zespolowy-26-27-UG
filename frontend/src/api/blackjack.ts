@@ -4,7 +4,7 @@ import { api } from './client'
 // plus a few fields of GAME_SESSION.
 //
 // Bots (SCRUM-96/98): when opening a table the player picks 0–4 bots and one difficulty.
-// - POST /api/blackjack/table takes { seat, bot_count: 0–4, difficulty: 'easy' | 'medium' };
+// - POST /api/blackjack/table takes { seat, bot_count: 0–4, difficulty: 'easy' | 'medium' | 'hard' };
 //   the bots take the lowest free seats.
 // - The table has `bot_difficulty` (null without bots) and `bots`: the bots still at the table,
 //   by seat, with their chips outside the current bets ({ '4': { chips: 990 } }). Their seats are
@@ -53,7 +53,7 @@ export type BlackjackTable = {
 }
 
 // EASY bets flat; MEDIUM sizes the bet from the Hi-Lo true count. Both play basic strategy.
-export type BotDifficulty = 'easy' | 'medium'
+export type BotDifficulty = 'easy' | 'medium' | 'hard'
 
 export const SEATS = [1, 2, 3, 4, 5] as const
 export const MAX_BOTS = SEATS.length - 1
