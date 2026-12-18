@@ -57,7 +57,7 @@ class StartApiTests(MakaoApiTestCase):
         for data, field in [
             ({'fee': 99}, 'fee'), ({'fee': 1001}, 'fee'), ({'fee': 'abc'}, 'fee'), ({}, 'fee'),
             ({'bot_count': 0}, 'bot_count'), ({'bot_count': 4}, 'bot_count'),
-            ({'difficulty': 'hard'}, 'difficulty'),
+            ({'difficulty': 'impossible'}, 'difficulty'),
         ]:
             with self.subTest(data=data):
                 payload = data if field == 'fee' else {'fee': 100, **data}

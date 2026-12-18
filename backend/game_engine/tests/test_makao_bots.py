@@ -4,6 +4,7 @@ from game_engine.makao import MakaoGame
 from game_engine.makao_bots import (
     DIFFICULTIES,
     HeuristicMakaoBot,
+    IsmctsMakaoBot,
     RandomMakaoBot,
     apply_move,
     make_bot,
@@ -14,13 +15,14 @@ from .test_makao import rig
 
 class BotFactoryTests(TestCase):
     def test_difficulties_map_to_bots(self):
-        self.assertEqual(DIFFICULTIES, ('easy', 'medium'))
+        self.assertEqual(DIFFICULTIES, ('easy', 'medium', 'hard'))
         self.assertIsInstance(make_bot('easy'), RandomMakaoBot)
         self.assertIsInstance(make_bot('medium'), HeuristicMakaoBot)
+        self.assertIsInstance(make_bot('hard'), IsmctsMakaoBot)
 
     def test_unknown_difficulty(self):
         with self.assertRaises(ValueError):
-            make_bot('hard')
+            make_bot('impossible')
 
 
 class BotMoveTests(TestCase):
