@@ -30,7 +30,7 @@ Elementy zaplanowane, ale niezrealizowane w v1.0, zostały w dokumencie i są oz
 - Boty **liczą karty systemem Hi-Lo**. Poziomy:
   - EASY – podstawowa strategia, stała stawka (minimalna stawka stołu),
   - MEDIUM – podstawowa strategia + stawka zależna od true count,
-  - HARD – stawka jak MEDIUM, a decyzje z **tabeli wyuczonej przez Q-learning** – **poza zakresem v1.0 / praca na przyszłość**.
+  - HARD – stawka jak MEDIUM, a decyzje z **tabeli wyuczonej przez Q-learning** (SCRUM-127, sekcja 4.2).
 - Boty są **tymczasowe** – powstają przy otwarciu stołu z 1000 żetonów, ich żetony i wspólny licznik Hi-Lo żyją tylko w stanie gry (`GAME_SESSION.state`, JSONB, klucze `bots` i `count`). Bot, którego nie stać na minimalną stawkę, odchodzi od stołu. Double i split bot zagra tylko wtedy, gdy ma żetony na dodatkową stawkę.
 - Gracz widzi liczenie **tylko po zachowaniu botów** (rosnące stawki). Licznik (`HiLoCounter`) jest osobną klasą, żeby później dodać **tryb treningu liczenia kart** bez zmian w silniku – sam tryb treningu jest **poza zakresem v1.0 / praca na przyszłość**.
 
@@ -38,10 +38,10 @@ Elementy zaplanowane, ale niezrealizowane w v1.0, zostały w dokumencie i są oz
 
 - Bez płatnych API i bez LLM. Wszystko liczy się lokalnie w `game_engine`, na zwykłym CPU.
 - **Blackjack w v1.0 – podręcznikowa podstawowa strategia + liczenie Hi-Lo.** Decyzje z tabeli podstawowej strategii dla 6 talii i krupiera stającego na miękkim 17, stawka MEDIUM z true count.
-- **Blackjack – Q-learning (uczenie ze wzmocnieniem)** – **poza zakresem v1.0 / praca na przyszłość.** Agent trenowałby offline (skrypt, kilka milionów rozdań w `BlackjackGame`) i zapisywał tabelę Q do JSON. W runtime bot tylko by ją odczytywał. Na prezentację: heatmapa strategii wyuczonej przez AI obok podręcznikowej podstawowej strategii + krzywa uczenia.
+- **Blackjack – Q-learning (uczenie ze wzmocnieniem)** – poziom HARD (SCRUM-127). Agent trenuje offline (skrypt, 10 mln rozdań w `BlackjackGame`) i zapisuje tabelę Q do JSON. W runtime bot tylko ją odczytuje. Na prezentację: heatmapa strategii wyuczonej przez AI obok podręcznikowej podstawowej strategii + krzywa uczenia (`docs/presentation/img/`).
 - **Makao – ISMCTS (Information Set Monte Carlo Tree Search)** – **poza zakresem v1.0 / praca na przyszłość.** Bez treningu i danych: przed ruchem bot losuje możliwe karty przeciwników zgodnie z tym, co widział, rozgrywa wiele symulacji i wybiera najlepszy ruch. Poziom trudności = liczba iteracji. Na prezentację: turniej botów (Random vs Heurystyka vs ISMCTS) z tabelą win-rate.
 - Komentarze botów przy stole z puli szablonów tekstowych (bez AI) – **poza zakresem v1.0 / praca na przyszłość**.
-- Szacowany nakład prac na przyszłość: Q-learning ~15 h, ISMCTS ~20–25 h (plus samo makao), turniej i wykresy ~5 h.
+- Szacowany nakład prac na przyszłość: ISMCTS ~20–25 h (plus samo makao), turniej i wykresy ~5 h.
 
 ---
 
@@ -253,7 +253,7 @@ erDiagram
         bigint user_id FK
         varchar game_type "blackjack; makao zarezerwowane (poza v1.0)"
         varchar status "active, finished, abandoned"
-        varchar bot_difficulty "easy, medium; hard zarezerwowane (poza v1.0); NULL bez botów"
+        varchar bot_difficulty "easy, medium, hard; NULL bez botów"
         smallint bot_count "0-4, liczba botów przy otwarciu stołu"
         smallint player_seat "1-5, miejsce gracza (blackjack)"
         jsonb state "stan BlackjackGame + bots (żetony botów) + count (licznik Hi-Lo)"
@@ -538,25 +538,72 @@ classDiagram
     BlackjackBot *-- HiLoCounter : counter
 ```
 
-Poziomy botów w v1.0:
+Poziomy botów:
 
 | Poziom | Stawka | Decyzje |
 | --- | --- | --- |
 | EASY | stała: minimalna stawka stołu (10) | `BasicStrategy` |
 | MEDIUM | minimalna stawka × liczba jednostek z true count: TC ≤ 1 → 1, dalej część całkowita TC, najwyżej `bet_spread` = 4 (czyli 10–40) | `BasicStrategy` |
-| HARD | **poza zakresem v1.0** – stawka jak MEDIUM | **poza zakresem v1.0** – tabela Q (`QTablePolicy`) |
+| HARD | jak MEDIUM | tabela Q wyuczona offline (`QTablePolicy`) |
 
 - `BasicStrategy` to podręcznikowa tabela dla 6 talii i krupiera stającego na miękkim 17 (pary, ręce miękkie, ręce twarde). Wybiera tylko spośród dozwolonych akcji: gdy double nie jest możliwy, ręka miękka 18+ staje, a pozostałe dobierają.
 - `HiLoCounter`: karty 2–6 to +1, 10–A to −1; true count = running count / liczba talii w shoe (co najmniej 0,25).
-- `BlackjackBot` przyjmuje politykę decyzji (`policy`) – to miejsce, w które w przyszłości wejdzie polityka z Q-learningu.
+- `BlackjackBot` przyjmuje politykę decyzji (`policy`): EASY i MEDIUM dostają `BasicStrategy`, HARD – `QTablePolicy.default()`.
 - Nazwy z pierwotnego projektu są w module aliasami: `BasicStrategyBot` i `TextbookPolicy` = `BasicStrategy`, `CardCounter` = `HiLoCounter`, `HiLoBettingBot` = `BlackjackBot`.
 
 Krupier nie jest botem – jego zachowanie wynika z zasad (`BlackjackGame.dealer_play()`).
 Bot dostaje tylko swoją rękę, odkrytą kartę krupiera i stan shoe (liczba pozostałych kart) – nie widzi zakrytej karty ani kolejnych kart w shoe.
 
+#### Boty HARD – Q-learning (SCRUM-127)
+
+```mermaid
+classDiagram
+    direction LR
+
+    class QTablePolicy {
+        +dict q
+        +bool fallback
+        +choose_action(hand, dealer_upcard, legal_actions) Action
+        +load(path)$ QTablePolicy
+        +default()$ QTablePolicy
+    }
+    class QLearningTrainer {
+        +float epsilon_start
+        +float epsilon_end
+        +float alpha_power
+        +list curve
+        +play_round(epsilon) None
+        +train(episodes, checkpoints, eval_rounds) QTablePolicy
+        +to_dict(baseline_return) dict
+    }
+
+    QLearningTrainer ..> QTablePolicy : trenuje offline
+    QLearningTrainer ..> BlackjackGame : rozgrywa rundy
+    BlackjackBot o-- QTablePolicy : poziom HARD
+    QTablePolicy ..> BasicStrategy : stan spoza tabeli
+```
+
+- **Stan** to ręka i odkryta karta krupiera (2–10, A): para do rozdzielenia (`pair:8:10`), suma twarda albo miękka i to, czy ręka ma jeszcze dwie karty, czyli czy można podwoić (`hard:16:10:first`, `soft:18:6`). Razem ok. 580 stanów. **Akcje**: HIT / STAND / DOUBLE / SPLIT, tylko dozwolone w danej chwili. **Nagroda**: wynik ręki w stawkach początkowych (blackjack +1,5, wygrany double +2); split jest wart sumę obu nowych rąk.
+- **Uczenie**: Q-learning jednokrokowy, γ = 1, krok 1 / (liczba odwiedzin)^0,8, ε-greedy z ε malejącym liniowo od 1 do 0,05. Agent gra przy jednym miejscu tymi samymi zasadami i shoe co stoły (`BlackjackGame`), 10 mln rund, ok. 5 minut na zwykłym CPU.
+- **True count nie jest częścią stanu** – przy 6 taliach odchylenia strategii od liczenia są małe, a każdy przedział count mnożyłby liczbę stanów i potrzebnych rozdań. Liczenie HARD wykorzystuje tak jak MEDIUM: w wysokości stawki.
+- **Trening i wykresy** (z katalogu `backend/`):
+
+  ```bash
+  python -m game_engine.qlearning train     # zapisuje game_engine/data/q_table.json
+  python -m game_engine.qlearning charts    # rysuje docs/presentation/img/qlearning-*.svg
+  ```
+
+  `q_table.json` jest w repo; serwer tylko go wczytuje (raz na proces). Plik zawiera też parametry, krzywą uczenia i liczbę odwiedzin każdej pary stan–akcja.
+- **Krzywa uczenia**: po każdym z 25 etapów treningu bot gra zachłannie (bez eksploracji i bez podpowiedzi z podstawowej strategii) 50 tys. rozdań z tego samego, stałego shoe. Mierzymy średni wynik na rozdanie i zgodność z tabelą podstawowej strategii (340 pól: twarde 5–20, miękkie A,2–A,9, pary).
+- **Wynik**: tabela zgadza się z podstawową strategią w 325 z 340 pól (96%). Średni wynik po treningu to −0,9% stawki na rozdanie wobec −0,8% podstawowej strategii na tym samym shoe – w granicach szumu pomiaru. Różnice są w polach, gdzie wartości akcji dzielą ułamki procenta (np. 12 przeciw 4, double miękkich rąk, 2,2 i 3,3 przeciw 2), więc do ich rozstrzygnięcia potrzeba znacznie więcej rozdań.
+
+![Strategia wyuczona przez Q-learning obok podstawowej strategii](presentation/img/qlearning-strategy.svg)
+
+![Krzywa uczenia](presentation/img/qlearning-curve.svg)
+
 #### Boty – poza zakresem v1.0 / praca na przyszłość
 
-Planowany projekt botów dla poziomu HARD i dla makao. Nic z tego diagramu nie istnieje w kodzie v1.0.
+Planowany projekt botów dla makao i wspólnego interfejsu botów. Nic z tego diagramu nie istnieje w kodzie.
 
 ```mermaid
 classDiagram
@@ -568,24 +615,6 @@ classDiagram
     }
     class BotFactory {
         +create(game_type, difficulty)$ BotStrategy
-    }
-    class PlayPolicy {
-        <<interface>>
-        +action(hand, dealer_upcard, true_count, legal) str
-    }
-    class QTablePolicy {
-        -dict~tuple, dict~ q_values
-        +action(hand, dealer_upcard, true_count, legal) str
-        +load(path)$ QTablePolicy
-    }
-    class QLearningTrainer {
-        +float alpha
-        +float gamma
-        +float epsilon
-        +int count_buckets
-        +train(episodes) QTablePolicy
-        +save(policy, path) None
-        +learning_curve() list~float~
     }
     class RandomMakaoBot {
         +choose_move(view, legal_moves) Move
@@ -616,8 +645,6 @@ classDiagram
     }
 
     BotFactory ..> BotStrategy : tworzy
-    PlayPolicy <|.. QTablePolicy
-    QLearningTrainer ..> QTablePolicy : trenuje offline
     BotStrategy <|.. RandomMakaoBot
     BotStrategy <|.. HeuristicMakaoBot
     BotStrategy <|.. ISMCTSMakaoBot
@@ -629,9 +656,9 @@ classDiagram
 | --- | --- | --- |
 | EASY | w v1.0 (`BlackjackBot`, stała stawka) | `RandomMakaoBot` |
 | MEDIUM | w v1.0 (`BlackjackBot`, stawka z Hi-Lo) | `HeuristicMakaoBot` |
-| HARD | stawka z liczenia, decyzje z `QTablePolicy` | `ISMCTSMakaoBot` |
+| HARD | jest (`BlackjackBot`, stawka z Hi-Lo, decyzje z `QTablePolicy`) | `ISMCTSMakaoBot` |
 
-**Q-learning (blackjack).** Stan = (suma kart, miękki as, odkryta karta krupiera, przedział true count), akcje = HIT / STAND / DOUBLE / SPLIT, nagroda = wynik rozdania w stawkach. To kilka tysięcy stanów, więc wystarcza zwykła tabela – bez sieci neuronowej i GPU. `QLearningTrainer` byłby uruchamiany ręcznie (komenda / skrypt), a wynik (`q_table.json`) commitowany do repo; serwer tylko by go wczytywał.
+**Q-learning (blackjack)** jest opisany wyżej (Boty HARD).
 
 **ISMCTS (makao).** Bot widzi tylko swoją rękę, więc w każdej iteracji losuje („determinizuje”) karty przeciwników spośród kart, które mogą u nich być, i rozgrywa partię na kopii gry (`MakaoGame.clone()`). Ruch wybierany jest wg UCB1 w drzewie wspólnym dla wszystkich determinizacji. Czas ruchu kontrolujemy liczbą iteracji (np. 200 / 1000 / 3000).
 
@@ -941,7 +968,6 @@ Strony gracza są za `ProtectedRoute` – niezalogowany użytkownik trafia na lo
 | --- | --- |
 | Makao: silnik (`MakaoGame`, wspólna klasa `CardGame`), `MakaoService`, API i ekran | Założenia, 4.1, 4.2, 4.4 |
 | Boty makao: `RandomMakaoBot`, `HeuristicMakaoBot`, `ISMCTSMakaoBot`, turniej botów | Ustalenia – AI botów, 4.2 |
-| Poziom HARD w blackjacku: Q-learning (`QLearningTrainer`, `QTablePolicy`) | Ustalenia – blackjack, 4.2 |
 | `BotFactory` i wspólny interfejs `BotStrategy` | 4.2, 4.4 |
 | Wzorzec Observer dla odkrytych kart (`CardObserver`) | 4.1 |
 | Tryb treningu liczenia kart | Ustalenia – blackjack, 2.2, 4.2 |
