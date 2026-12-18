@@ -32,7 +32,7 @@ export const games: Game[] = [
     path: '/gry/makao',
     description: 'Ty kontra 1–3 boty. Wpisowe trafia do puli, a zwycięzca zabiera całość.',
     tags: [
-      { label: 'Boty EASY i MEDIUM', tone: 'blue' },
+      { label: 'Boty EASY, MEDIUM i HARD', tone: 'blue' },
       { label: 'Pula', tone: 'gold' },
     ],
     meta: 'Wpisowe od 100',

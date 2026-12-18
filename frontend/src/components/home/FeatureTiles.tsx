@@ -13,7 +13,7 @@ const features: Feature[] = [
   {
     title: 'Boty AI jako przeciwnicy',
     description:
-      'Q-learning w blackjacku i boty z prostymi regułami w makao. Kilka poziomów trudności, bez czekania na innych graczy.',
+      'Q-learning w blackjacku i przeszukiwanie drzewa ISMCTS w makao. Trzy poziomy trudności, bez czekania na innych graczy.',
     Icon: BotIcon,
   },
   {

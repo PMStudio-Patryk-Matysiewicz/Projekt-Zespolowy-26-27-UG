@@ -24,13 +24,13 @@ describe('MakaoSetupPage', () => {
     expect(screen.getByText('Ty + 2 boty MEDIUM')).toBeInTheDocument()
   })
 
-  it('offers only the EASY and MEDIUM levels and 1 to 3 bots', async () => {
+  it('offers the EASY, MEDIUM and HARD levels and 1 to 3 bots', async () => {
     makaoServer(null)
     await openSetup()
 
     const levels = within(screen.getByRole('radiogroup', { name: 'Poziom trudności botów' })).getAllByRole('radio')
-    expect(levels).toHaveLength(2)
-    expect(screen.queryByText('HARD')).not.toBeInTheDocument()
+    expect(levels).toHaveLength(3)
+    expect(screen.getByText('HARD')).toBeInTheDocument()
     const counts = within(screen.getByRole('radiogroup', { name: 'Liczba botów' })).getAllByRole('radio')
     expect(counts.map((radio) => (radio as HTMLInputElement).value)).toEqual(['1', '2', '3'])
   })

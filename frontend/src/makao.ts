@@ -20,6 +20,13 @@ export const makaoDifficulties: { id: MakaoDifficulty; label: string; descriptio
     description: 'Gra, gdy może. Przebija kary, żąda figury i koloru, które ma w ręce, i nie zapomina o Makao.',
     tag: 'Proste reguły',
   },
+  {
+    id: 'hard',
+    label: 'HARD',
+    description:
+      'Przeszukuje partię (ISMCTS): losuje karty rywali, rozgrywa setki symulacji i wybiera najlepszy ruch. Myśli chwilę dłużej.',
+    tag: 'ISMCTS',
+  },
 ]
 
 export function makaoDifficultyLabel(difficulty: MakaoDifficulty): string {
