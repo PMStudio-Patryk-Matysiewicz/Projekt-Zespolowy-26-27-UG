@@ -67,9 +67,9 @@ describe('LobbyPage', () => {
     expect(within(menu).getByRole('link', { name: 'Lobby' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('shows the not found page for account pages that do not exist yet', async () => {
+  it('shows the not found page for an address that does not exist', async () => {
     fakeApi({ loggedIn: true })
-    renderRoute('/profil')
+    renderRoute('/nie-ma-takiej-strony')
 
     expect(await screen.findByRole('heading', { name: 'Nie znaleziono strony' })).toBeInTheDocument()
   })

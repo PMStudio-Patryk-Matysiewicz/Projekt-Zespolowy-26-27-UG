@@ -956,6 +956,7 @@ React SPA (Vite + TypeScript, React Router). Klient API wysyła ciasteczka sesji
 | `/logowanie` (alias `/login`) | logowanie | publiczny |
 | `/lobby` | lobby gracza: saldo, karty gier, panel boczny | gracz |
 | `/portfel` | portfel: saldo, bonus dzienny, wynik z 7 dni, historia transakcji | gracz |
+| `/profil` | profil: dane konta, zmiana nazwy wyświetlanej i hasła (`GET`, `PATCH /api/auth/profile`, `POST /api/auth/password`) | gracz |
 | `/gry/blackjack` | otwarcie stołu blackjacka (wybór miejsca) | gracz |
 | `/gry/blackjack/stol` | stół blackjacka | gracz |
 | `/gry/makao` | otwarcie partii makao (wpisowe, liczba i poziom botów) | gracz |

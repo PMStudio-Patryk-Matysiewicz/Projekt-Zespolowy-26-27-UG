@@ -1,0 +1,94 @@
+.message {
+  color: var(--color-muted);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 62rem;
+}
+
+.card {
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.cardTitle {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.data {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.data dt {
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.data dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.form > :first-child {
+  align-self: stretch;
+}
+
+.form > div {
+  align-self: stretch;
+}
+
+.formError,
+.success {
+  align-self: stretch;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+}
+
+.formError {
+  border: 1px solid rgb(229 87 79 / 45%);
+  background: rgb(229 87 79 / 10%);
+  color: #f07a73;
+}
+
+.success {
+  border: 1px solid rgb(61 220 132 / 40%);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+@media (max-width: 900px) {
+  .forms,
+  .data {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

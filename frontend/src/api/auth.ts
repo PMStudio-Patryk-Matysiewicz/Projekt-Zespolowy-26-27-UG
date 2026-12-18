@@ -42,3 +42,37 @@ export function logout(): Promise<void> {
 export function getMe(): Promise<Player> {
   return api.get('/api/auth/me')
 }
+
+// GET /api/auth/profile (docs/api/profile.yaml): the profile page. `display_name` is empty when
+// the player has not chosen one; the rankings and tables then show the username.
+export type Profile = {
+  username: string
+  display_name: string
+  date_joined: string // ISO 8601
+  balance: number
+}
+
+export const DISPLAY_NAME_MIN = 3
+export const DISPLAY_NAME_MAX = 50
+
+export function getProfile(): Promise<Profile> {
+  return api.get('/api/auth/profile')
+}
+
+// PATCH /api/auth/profile: only the display name can change. The server trims it and collapses
+// repeated spaces; an empty name clears it. 400 { display_name: [...] } when it is too short, too
+// long or taken by someone else (case ignored).
+export function updateDisplayName(displayName: string): Promise<Profile> {
+  return api.patch('/api/auth/profile', { display_name: displayName })
+}
+
+export type PasswordChangeRequest = {
+  current_password: string
+  new_password: string
+}
+
+// POST /api/auth/password (204). The player stays logged in. 400 { current_password | new_password:
+// [...] } when the current password is wrong or the new one is refused; nothing changes then.
+export function changePassword(data: PasswordChangeRequest): Promise<void> {
+  return api.post('/api/auth/password', data)
+}

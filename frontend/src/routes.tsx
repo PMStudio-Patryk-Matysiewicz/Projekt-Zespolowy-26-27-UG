@@ -14,6 +14,7 @@ import LoginPage from './pages/LoginPage'
 import MakaoSetupPage from './pages/MakaoSetupPage'
 import MakaoTablePage from './pages/MakaoTablePage'
 import NotFoundPage from './pages/NotFoundPage'
+import ProfilePage from './pages/ProfilePage'
 import RacePage from './pages/RacePage'
 import RacingPage from './pages/RacingPage'
 import RankingPage from './pages/RankingPage'
@@ -62,6 +63,11 @@ export const routes: RouteObject[] = [
                 path: 'portfel',
                 Component: WalletPage,
                 handle: { title: 'Portfel', subtitle: 'Saldo, bonus dzienny i historia transakcji' } satisfies PageHandle,
+              },
+              {
+                path: 'profil',
+                Component: ProfilePage,
+                handle: { title: 'Profil', subtitle: 'Nazwa wyświetlana i hasło' } satisfies PageHandle,
               },
               {
                 path: 'historia',

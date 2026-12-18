@@ -19,7 +19,6 @@ import styles from './Sidebar.module.css'
 
 type Icon = ComponentType<{ className?: string }>
 
-// Account pages do not exist yet; until they do, these links show the not found page.
 const accountLinks: { to: string; label: string; Icon: Icon }[] = [
   { to: '/ranking', label: 'Ranking', Icon: TrophyIcon },
   { to: '/historia', label: 'Historia gier', Icon: ClockIcon },
