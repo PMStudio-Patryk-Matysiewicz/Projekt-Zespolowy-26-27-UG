@@ -8,7 +8,7 @@ type DifficultyPickerProps = {
   onChange: (difficulty: BotDifficulty) => void
 }
 
-// The bots' level as cards with radio buttons. HARD (Q-learning) is shown but cannot be picked yet.
+// The bots' level as cards with radio buttons.
 export default function DifficultyPicker({ value, onChange }: DifficultyPickerProps) {
   return (
     <div className={styles.levels} role="radiogroup" aria-label="Poziom trudności botów">
@@ -34,15 +34,6 @@ export default function DifficultyPicker({ value, onChange }: DifficultyPickerPr
           </label>
         )
       })}
-
-      <label className={`${styles.level} ${styles.disabled}`}>
-        <span className={styles.levelHead}>
-          <input type="radio" name="difficulty" value="hard" disabled className={styles.levelRadio} />
-          <span className={styles.levelName}>HARD</span>
-        </span>
-        <span className={styles.levelText}>Uczą się grać (Q-learning) i liczą karty.</span>
-        <Badge size="small">Wkrótce</Badge>
-      </label>
     </div>
   )
 }

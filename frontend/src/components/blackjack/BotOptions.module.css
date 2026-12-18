@@ -106,15 +106,6 @@
   line-height: 1.4;
 }
 
-.disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.disabled:hover {
-  border-color: var(--color-border);
-}
-
 @media (max-width: 640px) {
   .levels {
     grid-template-columns: minmax(0, 1fr);
