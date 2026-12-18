@@ -7,6 +7,7 @@ from .cards import Card, Rank
 class Difficulty(StrEnum):
     EASY = 'easy'
     MEDIUM = 'medium'
+    HARD = 'hard'
 
 
 class BasicStrategy:
@@ -197,7 +198,11 @@ class BlackjackBot:
         try:
             self.difficulty = Difficulty(difficulty)
         except ValueError:
-            raise ValueError("difficulty must be 'easy' or 'medium'") from None
+            raise ValueError("difficulty must be 'easy', 'medium' or 'hard'") from None
+        if policy is None and self.difficulty == Difficulty.HARD:
+            from .qlearning import QTablePolicy
+
+            policy = QTablePolicy.default()
         self.policy = policy or BasicStrategy()
         self.min_bet = min_bet
         self.bet_spread = bet_spread
