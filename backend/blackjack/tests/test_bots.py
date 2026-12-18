@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APITestCase
@@ -13,6 +15,7 @@ from blackjack.services import (
     table_view,
 )
 from blackjack.tests.test_services import balance, make_player, stack_shoe
+from game_engine.qlearning import QTablePolicy
 from games.models import GameMove, GameSession
 from wallet.services import STARTING_POOL
 
@@ -61,7 +64,7 @@ class OpenTableWithBotsTests(TestCase):
         with self.assertRaises(InvalidBots):
             open_table(self.user, 3, bot_count=5)
         with self.assertRaises(InvalidBots):
-            open_table(self.user, 3, bot_count=1, difficulty='hard')
+            open_table(self.user, 3, bot_count=1, difficulty='expert')
 
 
 class BotTurnTests(TestCase):
@@ -152,6 +155,21 @@ class BotTurnTests(TestCase):
         self.assertEqual(view['bots']['2']['chips'], BOT_CHIPS - MIN_BET)
         self.assertEqual(bot_moves(session, 2), ['bet'])
 
+    def test_a_hard_bot_plays_from_the_q_table(self):
+        # Basic strategy hits 12 against a 10; this table says stand.
+        table = QTablePolicy({'hard:12:10:first': {'hit': -0.3, 'stand': -0.2}})
+        session = open_table(self.user, 1, bot_count=1, difficulty='hard')
+        stack_shoe(session, BOT_AFTER_PLAYER)
+        place_bet(self.user, 100)
+
+        with patch.object(QTablePolicy, 'default', return_value=table):
+            play_action(self.user, 'stand', 0)
+
+        view = table_view(get_table(self.user))
+        self.assertEqual(view['hands']['2'][0]['cards'], ['7C', '5D'])
+        self.assertEqual(bot_moves(session, 2), ['bet', 'stand'])
+        self.assertEqual(view['bot_difficulty'], 'hard')
+
 
 class BotBetTests(TestCase):
     def setUp(self):
@@ -172,6 +190,9 @@ class BotBetTests(TestCase):
 
     def test_a_medium_bot_bets_the_minimum_on_a_low_count(self):
         self.assertEqual(self.bot_bet_at_count('medium', -5), MIN_BET)
+
+    def test_a_hard_bot_sizes_the_bet_like_a_medium_one(self):
+        self.assertEqual(self.bot_bet_at_count('hard', 12), 4 * MIN_BET)
 
     def test_an_easy_bot_always_bets_flat(self):
         self.assertEqual(self.bot_bet_at_count('easy', 12), MIN_BET)
@@ -200,7 +221,7 @@ class OpenTableWithBotsApiTests(APITestCase):
         self.assertEqual((body['seats'], body['bots'], body['bot_difficulty']), (['3'], {}, None))
 
     def test_rejects_too_many_bots_and_an_unknown_difficulty(self):
-        for data, field in [({'bot_count': 5}, 'bot_count'), ({'bot_count': 1, 'difficulty': 'hard'}, 'difficulty')]:
+        for data, field in [({'bot_count': 5}, 'bot_count'), ({'bot_count': 1, 'difficulty': 'expert'}, 'difficulty')]:
             with self.subTest(data=data):
                 response = self.open(**data)
                 self.assertEqual(response.status_code, 400)

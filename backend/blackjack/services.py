@@ -31,7 +31,7 @@ from wallet.services import credit, debit
 MIN_BET = 10
 MAX_BET = 1000
 BOT_CHIPS = 1000
-BOT_DIFFICULTIES = (Difficulty.EASY.value, Difficulty.MEDIUM.value)
+BOT_DIFFICULTIES = tuple(d.value for d in Difficulty)
 
 
 class TableAlreadyOpen(Exception):

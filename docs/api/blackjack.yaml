@@ -239,9 +239,11 @@ components:
       enum: [win, loss, push, blackjack]
     BotDifficulty:
       type: string
-      enum: [easy, medium]
+      enum: [easy, medium, hard]
       default: easy
-      description: EASY bets flat, MEDIUM sizes the bet from the Hi-Lo true count; both play basic strategy.
+      description: >-
+        EASY bets flat, MEDIUM and HARD size the bet from the Hi-Lo true count. EASY and MEDIUM
+        play basic strategy, HARD plays from a table learned offline with Q-learning (SCRUM-127).
     Bot:
       type: object
       required: [chips]
