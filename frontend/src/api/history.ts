@@ -1,12 +1,12 @@
 import { api } from './client'
 
-// Games in the history (games.services.GAMES). Makao is not played yet, so it has no history.
-export type HistoryGame = 'blackjack' | 'racing'
+// Games in the history (games.services.GAMES).
+export type HistoryGame = 'blackjack' | 'makao' | 'racing'
 
 export type HistoryResult = 'win' | 'loss' | 'push' | 'blackjack'
 
 type CommonFields = {
-  id: number // GameRound id for blackjack, Bet id for racing
+  id: number // GameRound id for blackjack and makao, Bet id for racing
   played_at: string // ISO 8601: when the round was settled or the race was run
   stake: number // chips staked, double and split included
   payout: number // chips returned, stake included; 0 = lost
@@ -18,13 +18,19 @@ export type BlackjackHistoryEntry = CommonFields & {
   details: { session_id: number; round_no: number }
 }
 
+// A whole makao game is one round: stake = the entry fee, payout = the pool or 0.
+export type MakaoHistoryEntry = CommonFields & {
+  game: 'makao'
+  details: { session_id: number; round_no: number }
+}
+
 export type RaceHistoryEntry = CommonFields & {
   game: 'racing'
   details: { race_id: number; bet_type: 'win' | 'place'; horse: string | null; odds: number }
 }
 
 // One row of GET /api/history (games.HistoryEntrySerializer).
-export type HistoryEntry = BlackjackHistoryEntry | RaceHistoryEntry
+export type HistoryEntry = BlackjackHistoryEntry | MakaoHistoryEntry | RaceHistoryEntry
 
 // Totals of the whole history, or of one game when `game` is set (games.HistorySummarySerializer).
 export type HistorySummary = {
@@ -49,8 +55,8 @@ export const HISTORY_PAGE_SIZE = 20
 
 type HistoryQuery = { game?: HistoryGame; page?: number; pageSize?: number }
 
-// GET /api/history?game=…&page=…&page_size=… -> the logged-in player's settled Blackjack rounds
-// and race bets, newest first. A page past the last one answers 404. page_size: 1–100, default 20.
+// GET /api/history?game=…&page=…&page_size=… -> the logged-in player's settled Blackjack rounds,
+// Makao games and race bets, newest first. A page past the last one answers 404. page_size: 1–100, default 20.
 export function getHistory({ game, page = 1, pageSize }: HistoryQuery = {}): Promise<HistoryPage> {
   const params = new URLSearchParams()
   if (game) params.set('game', game)

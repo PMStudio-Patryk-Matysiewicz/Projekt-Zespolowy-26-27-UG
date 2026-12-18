@@ -73,7 +73,7 @@ describe('HistoryPage', () => {
     apiWith(firstPage)
     await openHistory()
 
-    expect(screen.getByText('Wszystkie rozegrane rundy Blackjacka i zakłady na wyścigach')).toBeInTheDocument()
+    expect(screen.getByText('Wszystkie rozegrane rundy Blackjacka, partie Makao i zakłady na wyścigach')).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Menu gracza' })
     expect(within(menu).getByRole('link', { name: 'Historia gier' })).toHaveAttribute('aria-current', 'page')
   })
@@ -169,7 +169,7 @@ describe('HistoryPage', () => {
     await screen.findByText('Stół #8 · runda 5')
 
     const filters = screen.getByRole('group', { name: 'Gra' })
-    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['Wszystkie', 'Blackjack', 'Wyścigi'])
+    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['Wszystkie', 'Blackjack', 'Makao', 'Wyścigi'])
     expect(within(filters).getByRole('button', { name: 'Wszystkie' })).toHaveAttribute('aria-pressed', 'true')
 
     fireEvent.click(within(filters).getByRole('button', { name: 'Wyścigi' }))
