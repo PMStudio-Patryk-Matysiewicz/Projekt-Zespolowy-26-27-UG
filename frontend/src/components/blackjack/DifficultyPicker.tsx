@@ -3,16 +3,24 @@ import { botDifficulties } from '../../blackjack'
 import Badge from '../ui/Badge'
 import styles from './BotOptions.module.css'
 
-type DifficultyPickerProps = {
-  value: BotDifficulty
-  onChange: (difficulty: BotDifficulty) => void
+type Level<T extends string> = { id: T; label: string; description: string; tag: string }
+
+type DifficultyPickerProps<T extends string> = {
+  value: T
+  onChange: (difficulty: T) => void
+  // Which levels the game offers; blackjack by default.
+  levels?: readonly Level<T>[]
 }
 
 // The bots' level as cards with radio buttons.
-export default function DifficultyPicker({ value, onChange }: DifficultyPickerProps) {
+export default function DifficultyPicker<T extends string = BotDifficulty>({
+  value,
+  onChange,
+  levels = botDifficulties as unknown as readonly Level<T>[],
+}: DifficultyPickerProps<T>) {
   return (
     <div className={styles.levels} role="radiogroup" aria-label="Poziom trudności botów">
-      {botDifficulties.map((level) => {
+      {levels.map((level) => {
         const selected = level.id === value
         return (
           <label key={level.id} className={`${styles.level} ${selected ? styles.selected : ''}`}>

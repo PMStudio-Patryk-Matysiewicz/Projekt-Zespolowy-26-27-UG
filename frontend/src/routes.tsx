@@ -11,6 +11,8 @@ import HistoryPage from './pages/HistoryPage'
 import HomePage from './pages/HomePage'
 import LobbyPage from './pages/LobbyPage'
 import LoginPage from './pages/LoginPage'
+import MakaoSetupPage from './pages/MakaoSetupPage'
+import MakaoTablePage from './pages/MakaoTablePage'
 import NotFoundPage from './pages/NotFoundPage'
 import RacePage from './pages/RacePage'
 import RacingPage from './pages/RacingPage'
@@ -55,6 +57,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'lobby', Component: LobbyPage },
               { path: 'gry/blackjack', Component: BlackjackSetupPage },
+              { path: 'gry/makao', Component: MakaoSetupPage },
               {
                 path: 'portfel',
                 Component: WalletPage,
@@ -65,7 +68,7 @@ export const routes: RouteObject[] = [
                 Component: HistoryPage,
                 handle: {
                   title: 'Historia gier',
-                  subtitle: 'Wszystkie rozegrane rundy Blackjacka i zakłady na wyścigach',
+                  subtitle: 'Wszystkie rozegrane rundy Blackjacka, partie Makao i zakłady na wyścigach',
                 } satisfies PageHandle,
               },
               {
@@ -81,6 +84,7 @@ export const routes: RouteObject[] = [
           },
           // The table fills the whole screen: no sidebar.
           { path: 'gry/blackjack/stol', Component: BlackjackTablePage },
+          { path: 'gry/makao/stol', Component: MakaoTablePage },
         ],
       },
       { path: '*', Component: NotFoundPage },

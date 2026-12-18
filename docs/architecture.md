@@ -927,11 +927,15 @@ Wszystkie endpointy zwracają JSON. Uwierzytelnianie to sesja Django (ciasteczko
 | `GET`, `POST /api/wallet/bonus` | `wallet` | gracz | stan bonusu dziennego / odebranie bonusu (409, gdy już odebrany) |
 | `GET /api/wallet/transactions` | `wallet` | gracz | historia transakcji od najnowszych; filtr `type`, `days` (1–90, wtedy bez stronicowania) |
 | `GET /api/leaderboard` | `leaderboard` | publiczny | top 20 graczy wg salda |
-| `GET /api/history` | `games` | gracz | historia rozliczonych gier (blackjack i wyścigi) z podsumowaniem |
+| `GET /api/history` | `games` | gracz | historia rozliczonych gier (blackjack, makao i wyścigi) z podsumowaniem |
 | `GET`, `POST /api/blackjack/table` | `blackjack` | gracz | stan otwartego stołu / otwarcie stołu (`seat`, `bot_count`, `difficulty`) |
 | `POST /api/blackjack/table/bet` | `blackjack` | gracz | stawka i rozdanie |
 | `POST /api/blackjack/table/{hit,stand,double,split}` | `blackjack` | gracz | ruch na ręce, która ma turę |
 | `POST /api/blackjack/table/leave` | `blackjack` | gracz | zamknięcie stołu między rundami |
+| `GET`, `POST /api/makao/game` | `makao` | gracz | stan otwartej partii / start partii (`fee` od 100 do 1000, `bot_count` od 1 do 3, `difficulty` easy lub medium); wpisowe schodzi w tej samej transakcji |
+| `POST /api/makao/game/play` | `makao` | gracz | zagranie jednej lub kilku kart tej samej figury (`cards`, `demand` po walecie lub asie, `makao`); w odpowiedzi są też ruchy botów |
+| `POST /api/makao/game/{draw,wait}` | `makao` | gracz | dobranie karty lub kary / czekanie po czwórce |
+| `POST /api/makao/game/leave` | `makao` | gracz | zamknięcie partii; wyjście przed końcem traci wpisowe |
 | `POST /api/racing/races` | `racing` | gracz | nowy wyścig z polem startowym i kursami |
 | `GET /api/racing/races/{id}` | `racing` | gracz | wyścig gracza (po biegu z wynikiem, zdarzeniami i trajektorią) |
 | `POST /api/racing/races/{id}/bets` | `racing` | gracz | zakład WIN lub PLACE |
@@ -954,11 +958,17 @@ React SPA (Vite + TypeScript, React Router). Klient API wysyła ciasteczka sesji
 | `/portfel` | portfel: saldo, bonus dzienny, wynik z 7 dni, historia transakcji | gracz |
 | `/gry/blackjack` | otwarcie stołu blackjacka (wybór miejsca) | gracz |
 | `/gry/blackjack/stol` | stół blackjacka | gracz |
+| `/gry/makao` | otwarcie partii makao (wpisowe, liczba i poziom botów) | gracz |
+| `/gry/makao/stol` | stół makao | gracz |
+| `/ranking` | ranking graczy (top 20 według salda) | publiczny |
+| `/gry/wyscigi` | wyścigi: pole startowe i kursy, obstawianie | gracz |
+| `/gry/wyscigi/:raceId` | wyścig: zakład, bieg i wynik | gracz |
+| `/historia` | historia gier ze statystykami i filtrem gry | gracz |
 | `*` | strona 404 | publiczny |
 
 Strony gracza są za `ProtectedRoute` – niezalogowany użytkownik trafia na logowanie.
 
-**Poza zakresem frontendu v1.0 / praca na przyszłość:** ekrany wyścigów (obstawianie i animacja przebiegu z `RACE.trajectory`), rankingu, historii gier i profilu, wybór liczby i poziomu botów przy otwarciu stołu, a także ekran makao i trybu treningu liczenia kart. Wyścigi, ranking, historia i boty są dostępne przez API (sekcja 5).
+**Poza zakresem frontendu v1.0 / praca na przyszłość:** tryb treningu liczenia kart. Wszystko inne ma ekran albo jest dostępne przez API (sekcja 5).
 
 ---
 

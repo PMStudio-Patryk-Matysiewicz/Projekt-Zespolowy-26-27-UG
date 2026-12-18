@@ -1,0 +1,46 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  color: var(--color-muted);
+}
+
+/* The green cloth with the opponents, the piles and the log. */
+.felt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: radial-gradient(ellipse at center, var(--color-felt) 0%, var(--color-felt-dark) 100%);
+}
+
+.status {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+}
+
+.controls {
+  padding: 0.75rem 1.5rem 1rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.error {
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid rgb(229 87 79 / 30%);
+  border-radius: 8px;
+  background: rgb(229 87 79 / 10%);
+  color: #f07a73;
+  font-size: 0.8125rem;
+  text-align: center;
+}
