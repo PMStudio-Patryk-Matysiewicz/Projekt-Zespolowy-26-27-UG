@@ -23,7 +23,7 @@ class HistoryView(APIView):
         tags=['history'],
         summary="Logged-in player's game history, newest first, with summary stats",
         description=(
-            'Settled Blackjack rounds and settled race bets in one paginated list. The summary covers the '
+            'Settled Blackjack rounds, Makao games and settled race bets in one paginated list. The summary covers the '
             'whole history (or the chosen game), not only the current page.'
         ),
         parameters=[
